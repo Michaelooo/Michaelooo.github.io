@@ -1,4 +1,5 @@
 import { defineConfig } from 'astro/config';
+import { unified } from '@astrojs/markdown-remark';
 
 function rehypeLegacyImages() {
   return function transform(tree) {
@@ -23,10 +24,11 @@ export default defineConfig({
   output: 'static',
   trailingSlash: 'ignore',
   markdown: {
+    // Astro 7 默认用 Sätteri；归档旧文依赖这个 rehype 插件给外链图片加属性，继续走 unified
+    processor: unified({ rehypePlugins: [rehypeLegacyImages] }),
     shikiConfig: {
       theme: 'github-light',
       wrap: true,
     },
-    rehypePlugins: [rehypeLegacyImages],
   },
 });

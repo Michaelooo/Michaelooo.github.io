@@ -87,7 +87,7 @@ const initial = LLM_PROVIDERS[0];
 
   <div class="artifact-foot">
     <button type="button" class="copy-cmd-btn" id="copy-llm-btn" aria-label="复制安装运行命令 npx @michaelooo/llm-usage">
-      <span>$ npx @michaelooo/llm-usage</span>
+      <span id="copy-llm-cmd">$ npx @michaelooo/llm-usage</span>
       <span id="copy-llm-state" style="color:var(--ink-muted)">复制</span>
     </button>
 
@@ -166,7 +166,16 @@ const initial = LLM_PROVIDERS[0];
         if (copyState) copyState.textContent = '复制';
       }, 1800);
     } catch {
-      window.dispatchEvent(new CustomEvent('michael:toast', { detail: `请手动复制：${cmd}` }));
+      // 剪贴板被拒时把命令选中，toast 消失后也能直接按 ⌘C / Ctrl+C
+      const cmdEl = document.getElementById('copy-llm-cmd');
+      if (cmdEl) {
+        const range = document.createRange();
+        range.selectNodeContents(cmdEl);
+        const selection = window.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+      }
+      window.dispatchEvent(new CustomEvent('michael:toast', { detail: `已选中命令，按 ⌘C 或 Ctrl+C 复制` }));
     }
   });
 </script>

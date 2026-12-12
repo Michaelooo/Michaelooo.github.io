@@ -59,18 +59,20 @@ const work = CORE_WORKS.find((w) => w.id === 'steel-dawn')!;
 
   <div class="artifact-foot">
     <div class="artifact-links">
-      <a class="link-primary" href={work.primaryHref} target="_blank" rel="noopener noreferrer">
-        进入完整战场
-      </a>
+      <span class="cta-stack">
+        <a class="link-primary" href={work.primaryHref} target="_blank" rel="noopener noreferrer">
+          进入完整战场
+        </a>
+        <span class="plain-meta host-note">自建主机 · HTTP</span>
+      </span>
     </div>
-    <span class="plain-meta host-note">自建主机 · HTTP</span>
   </div>
 </article>
 
 <script>
   const canvas = document.getElementById('tank-canvas') as HTMLCanvasElement | null;
   const scoreEl = document.getElementById('tank-score');
-  const fireBtn = document.getElementById('tank-fire-btn');
+  const fireBtn = document.getElementById('tank-fire-btn') as HTMLButtonElement | null;
   const pauseBtn = document.getElementById('tank-pause-btn');
   const pauseLabel = document.getElementById('tank-pause-label');
 
@@ -96,11 +98,12 @@ const work = CORE_WORKS.find((w) => w.id === 'steel-dawn')!;
     let bricks: Brick[] = [];
     const shells: Shell[] = [];
 
+    // 砖墙铺满右半区，中间不留空点阵
     function resetBricks(): void {
       bricks = [];
-      for (let col = 0; col < 5; col += 1) {
-        for (let row = 0; row < 4; row += 1) {
-          bricks.push({ x: 300 + col * 24, y: 16 + row * 22, alive: true });
+      for (let col = 0; col < 9; col += 1) {
+        for (let row = 0; row < 3; row += 1) {
+          bricks.push({ x: 196 + col * 24, y: 14 + row * 28, alive: true });
         }
       }
     }
@@ -122,13 +125,13 @@ const work = CORE_WORKS.find((w) => w.id === 'steel-dawn')!;
         }
       }
 
-      const tx = 28;
+      const tx = 22;
       const ty = Math.round(tankY);
       ctx.fillStyle = INK;
-      ctx.fillRect(tx, ty - 8, 24, 4);
-      ctx.fillRect(tx, ty + 6, 24, 4);
-      ctx.fillRect(tx + 3, ty - 5, 18, 12);
-      ctx.fillRect(tx + 21, ty - 1, 11, 4);
+      ctx.fillRect(tx, ty - 11, 34, 5);
+      ctx.fillRect(tx, ty + 6, 34, 5);
+      ctx.fillRect(tx + 4, ty - 7, 26, 14);
+      ctx.fillRect(tx + 29, ty - 2, 16, 4);
 
       for (const b of bricks) {
         if (!b.alive) continue;
@@ -143,14 +146,22 @@ const work = CORE_WORKS.find((w) => w.id === 'steel-dawn')!;
       }
     }
 
-    // 清场要有个交代：HUD 报通关，停一拍再铺新砖
+    // 清场要有个交代：HUD 报通关、按钮暂时禁用，停一拍再铺新砖
+    function setClearing(on: boolean): void {
+      clearing = on;
+      if (fireBtn) {
+        fireBtn.disabled = on;
+        fireBtn.textContent = on ? '清场中…' : '▶ 点我开炮';
+      }
+    }
+
     function checkClear(): void {
       if (clearing || bricks.some((b) => b.alive)) return;
-      clearing = true;
+      setClearing(true);
       if (scoreEl) scoreEl.textContent = 'CLEAR! · 再来一轮';
       window.setTimeout(() => {
         resetBricks();
-        clearing = false;
+        setClearing(false);
         updateScore();
         draw();
       }, 600);
@@ -170,14 +181,14 @@ const work = CORE_WORKS.find((w) => w.id === 'steel-dawn')!;
         return;
       }
       if (shells.length < 5) {
-        shells.push({ x: 60, y: tankY + 1 });
+        shells.push({ x: 72, y: tankY });
       }
     }
 
     function step(): void {
       if (!document.hidden) {
         tankY += tankDir * 0.55;
-        if (tankY < 18) tankDir = 1;
+        if (tankY < 20) tankDir = 1;
         if (tankY > H - 20) tankDir = -1;
 
         for (let i = shells.length - 1; i >= 0; i -= 1) {

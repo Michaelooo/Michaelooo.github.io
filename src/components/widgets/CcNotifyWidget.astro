@@ -28,7 +28,7 @@ const work = CORE_WORKS.find((w) => w.id === 'cc-notify')!;
           id="notify-switch"
           role="switch"
           aria-checked="false"
-          aria-label="切换在场状态：盯着屏幕或离开工位"
+          aria-label="离开工位"
         ></button>
       </div>
     </div>
@@ -60,9 +60,11 @@ const work = CORE_WORKS.find((w) => w.id === 'cc-notify')!;
 
   <div class="artifact-foot">
     <div class="artifact-links">
-      <a class="link-primary" href={work.primaryHref} target="_blank" rel="noopener noreferrer">
-        打开介绍页
-      </a>
+      <span class="cta-stack">
+        <a class="link-primary" href={work.primaryHref} target="_blank" rel="noopener noreferrer">
+          打开介绍页
+        </a>
+      </span>
       {work.repoHref && (
         <a class="link-subtle" href={work.repoHref} target="_blank" rel="noopener noreferrer">
           GitHub

@@ -32,19 +32,45 @@ const { activeNav, archiveCount } = Astro.props;
 </div>
 
 <script>
-  // 首屏不浮 dock：hero 还在视口里时它会盖住第一排卡片，滚过去再出现。
-  // 服务端按页面给出初始值（桌面页先收起），这里只负责随滚动切换；没有 hero 的页面直接显示。
+  // dock 只在不挡东西时出现：hero 还在视口里（首屏会盖住第一排卡片），
+  // 或任何卡片页脚进了视口底部 80px（会盖住主链接）。服务端按页面给出初始值。
   const hero = document.querySelector('.hero');
   const dockWrap = document.querySelector<HTMLElement>('.dock-wrap');
+  const feet = Array.from(document.querySelectorAll<HTMLElement>('.artifact-foot'));
 
   if (dockWrap) {
-    if (hero && 'IntersectionObserver' in window) {
-      const observer = new IntersectionObserver(([entry]) => {
-        dockWrap.dataset.hidden = entry.isIntersecting ? 'true' : 'false';
+    let heroVisible = Boolean(hero);
+
+    const update = (): void => {
+      const limit = window.innerHeight - 80;
+      const covered = feet.some((foot) => {
+        const box = foot.getBoundingClientRect();
+        return box.bottom > limit && box.top < window.innerHeight;
       });
-      observer.observe(hero);
-    } else {
-      dockWrap.dataset.hidden = 'false';
+      dockWrap.dataset.hidden = heroVisible || covered ? 'true' : 'false';
+    };
+
+    if (hero && 'IntersectionObserver' in window) {
+      new IntersectionObserver(([entry]) => {
+        heroVisible = entry.isIntersecting;
+        update();
+      }).observe(hero);
     }
+
+    let ticking = false;
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (ticking) return;
+        ticking = true;
+        window.requestAnimationFrame(() => {
+          ticking = false;
+          update();
+        });
+      },
+      { passive: true },
+    );
+
+    update();
   }
 </script>

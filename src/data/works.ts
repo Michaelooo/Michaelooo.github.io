@@ -235,7 +235,7 @@ export const CHROME_RSS_MODES = [
 export const SIFT_DEMO_TABS = [
   { title: 'Astro 5 Content Layer Docs', group: 'keep', groupLabel: '保留', hint: '正在用' },
   { title: '10分钟看完冷门悬疑片', group: 'slack', groupLabel: '摸鱼', hint: '开了 3 天' },
-  { title: 'Figma Design System (680MB)', group: 'heavy', groupLabel: '释放内存', hint: '吃内存 · 沉睡' },
+  { title: 'Figma Design System', group: 'heavy', groupLabel: '释放内存', hint: '吃内存 · 680MB' },
   { title: 'PR #128 · Diff Review', group: 'keep', groupLabel: '保留', hint: '活跃工作' },
   { title: '双十一机械键盘横评', group: 'slack', groupLabel: '摸鱼', hint: '逛完可关' },
   { title: 'localhost:4321 · Preview', group: 'keep', groupLabel: '保留', hint: '本地调试' },

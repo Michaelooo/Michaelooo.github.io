@@ -14,15 +14,6 @@
   text-wrap: balance;
 }
 
-.hero-lead {
-  margin: 10px 0 0;
-  max-width: 46em;
-  font-size: 1.02rem;
-  line-height: 1.55;
-  color: var(--ink);
-  text-wrap: pretty;
-}
-
 .hero-meta {
   margin: 12px 0 0;
   display: flex;
@@ -49,7 +40,7 @@
   align-items: stretch;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 700px) {
   .desk-grid {
     grid-template-columns: 1fr;
     gap: 18px;
@@ -66,7 +57,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  transition: transform 0.28s var(--ease-spring), box-shadow 0.28s var(--ease-spring), border-color 0.2s ease;
+  transition: transform 0.28s var(--ease-out), box-shadow 0.28s var(--ease-out), border-color 0.2s ease;
 }
 
 .artifact:hover {
@@ -79,7 +70,7 @@
     transform: translateY(-2px);
   }
   .desk-grid > * {
-    animation: desk-rise 0.48s var(--ease-spring) both;
+    animation: desk-rise 0.48s var(--ease-out) both;
   }
   .desk-grid > *:nth-child(2) { animation-delay: 0.04s; }
   .desk-grid > *:nth-child(3) { animation-delay: 0.08s; }
@@ -297,8 +288,17 @@
   color: var(--ink-muted);
 }
 
+.cta-stack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
 .host-note {
   flex: none;
+  font-size: 0.72rem;
+  color: var(--ink-secondary);
 }
 
 /* 卡片里的演示数字不是真实统计，标出来 */
@@ -362,23 +362,44 @@
   display: block;
 }
 
+/* 刻度按真实频率位置摆：88 在最左，108 在最右，指针按 (MHz - 88) / 20 落在两点之间 */
 .radio-dial {
   position: relative;
   height: 26px;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.76);
   border: 1px solid rgba(124, 79, 13, 0.18);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 12px;
   font-family: var(--font-mono);
   font-size: 0.72rem;
   color: var(--pigment-bronze);
   overflow: hidden;
 }
 
+.radio-dial > span {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+}
+
+.radio-dial > span:nth-child(1) {
+  left: 19px;
+}
+
+.radio-dial > span:nth-child(2) {
+  left: calc(19px + (100% - 53px) * 0.3);
+}
+
+.radio-dial > span:nth-child(4) {
+  left: calc(19px + (100% - 53px) * 0.7);
+}
+
+.radio-dial > span:nth-child(5) {
+  left: calc(100% - 34px);
+}
+
 .radio-freq-active {
+  left: 50%;
   font-weight: 750;
   color: var(--ink);
 }
@@ -389,8 +410,8 @@
   bottom: 2px;
   width: 2px;
   background: var(--pigment-red);
-  left: 15%;
-  transition: left 0.38s var(--ease-spring);
+  left: calc(19px + (100% - 53px) * var(--needle, 0.17));
+  transition: left 0.38s var(--ease-out);
 }
 
 .radio-bubble {
@@ -542,13 +563,34 @@
   height: 100%;
   border-radius: 99px;
   background: linear-gradient(90deg, #181715 0%, #1f8a5b 100%);
-  transition: width 0.5s var(--ease-spring);
+  transition: width 0.5s var(--ease-out);
 }
 
+/* 五个渠道永远一行五列，窄卡片里也不会换行成 4+1 */
 .provider-tabs {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
+}
+
+.provider-tab {
+  padding: 0 6px;
+}
+
+/* 卡片窄的时候（平板两列、手机）字号收小，按卡片宽度判断 */
+.win-body {
+  container-type: inline-size;
+}
+
+@container (max-width: 430px) {
+  .provider-tabs {
+    gap: 5px;
+  }
+
+  .provider-tab {
+    padding: 0;
+    font-size: 0.72rem;
+  }
 }
 
 .provider-tab {
@@ -618,7 +660,7 @@
 .provider-bar-fill {
   height: 100%;
   border-radius: 99px;
-  transition: width 0.36s var(--ease-spring), background-color 0.24s ease;
+  transition: width 0.36s var(--ease-out), background-color 0.24s ease;
 }
 
 .provider-sub {
@@ -719,7 +761,12 @@
   flex: 1;
 }
 
-@media (max-width: 520px) {
+/* 卡片本身窄的时候（平板两列、手机）阅读器改单栏：按卡片宽度判断，不按视口 */
+.rss-inner {
+  container-type: inline-size;
+}
+
+@container (max-width: 430px) {
   .rss-pane {
     grid-template-columns: 1fr;
   }
@@ -759,9 +806,10 @@
   opacity: 0.75;
 }
 
+/* 订阅列表是静态示意，不用蓝色：蓝色只留给可点的东西 */
 .rss-feed-item.is-active {
-  background: rgba(29, 91, 255, 0.1);
-  color: var(--pigment-blue);
+  background: rgba(24, 22, 18, 0.05);
+  color: var(--ink);
   font-weight: 650;
 }
 
@@ -791,7 +839,7 @@
 .rss-article-meta {
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  color: var(--pigment-blue);
+  color: var(--ink-secondary);
 }
 
 /* ====== CARD 4: SIFT ====== */
@@ -805,6 +853,7 @@
 
 .sift-btn {
   min-height: 36px;
+  min-width: 6.4em;
   padding: 0 14px;
   border-radius: 999px;
   border: 1px solid rgba(29, 91, 255, 0.28);
@@ -848,7 +897,7 @@
   border: 1px solid var(--line);
   background: var(--surface-warm);
   font-size: 0.8rem;
-  transition: transform 0.34s var(--ease-spring), opacity 0.24s ease, border-color 0.2s ease, background-color 0.2s ease;
+  transition: transform 0.34s var(--ease-out), opacity 0.24s ease, border-color 0.2s ease, background-color 0.2s ease;
 }
 
 .sift-tab-title {
@@ -957,7 +1006,7 @@
   border-radius: 50%;
   background: #ffffff;
   box-shadow: 0 2px 5px rgba(24, 22, 18, 0.22);
-  transition: transform 0.24s var(--ease-spring);
+  transition: transform 0.24s var(--ease-out);
 }
 
 .tactile-switch[aria-checked="true"] {
@@ -1120,6 +1169,11 @@
   transform: translateY(1px);
 }
 
+.lcd-fire-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 .lcd-pause-btn {
   display: inline-flex;
   align-items: center;
@@ -1177,9 +1231,9 @@
 
 .shelf-heading {
   margin: 0;
-  font-size: 0.96rem;
+  font-size: 1.05rem;
   font-weight: 720;
-  color: var(--ink-secondary);
+  color: var(--ink);
   letter-spacing: -0.01em;
 }
 
@@ -1204,8 +1258,14 @@
   background: rgba(255, 255, 255, 0.82);
   border: 1px solid var(--line);
   box-shadow: 0 1px 2px rgba(24, 22, 18, 0.04), var(--highlight-top);
-  text-decoration: none;
-  transition: transform 0.2s var(--ease-spring), border-color 0.18s ease, background-color 0.18s ease;
+  transition: transform 0.2s var(--ease-out), border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.lab-links {
+  display: inline-flex;
+  gap: 14px;
+  margin-top: auto;
+  padding-top: 4px;
 }
 
 .lab-item:hover {
@@ -1256,7 +1316,7 @@
   border: 1px solid var(--line);
   box-shadow: 0 1px 2px rgba(24, 22, 18, 0.04), var(--highlight-top);
   text-decoration: none;
-  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.2s var(--ease-spring);
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.2s var(--ease-out);
 }
 
 .archive-bookmark:hover {
@@ -1289,7 +1349,7 @@
 }
 
 /* 主推卡跨两列：演示在左，语料和说明在右；单列断点下自动回退 */
-@media (min-width: 861px) {
+@media (min-width: 701px) {
   .desk-grid > .radio-card {
     grid-column: 1 / -1;
   }

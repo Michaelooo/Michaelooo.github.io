@@ -12,7 +12,7 @@ const { archiveCount } = Astro.props;
   closedby="any"
   aria-labelledby="cmd-palette-title"
 >
-  <h1 id="cmd-palette-title" class="sr-only">命令面板：搜索作品、小实验与 {archiveCount} 篇归档笔记</h1>
+  <h2 id="cmd-palette-title" class="sr-only">命令面板：搜索作品、小实验与 {archiveCount} 篇归档笔记</h2>
   <div class="cmd-head">
     <svg class="cmd-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
       <circle cx="11" cy="11" r="7" />
@@ -153,6 +153,20 @@ const { archiveCount } = Astro.props;
       const li = document.createElement('li');
       li.className = 'cmd-empty';
       li.textContent = '没找到匹配项，换个关键词试试';
+      const clear = document.createElement('button');
+      clear.type = 'button';
+      clear.className = 'cmd-retry';
+      clear.textContent = '清空搜索';
+      clear.addEventListener('click', () => {
+        if (input) {
+          input.value = '';
+          input.focus();
+        }
+        visibleItems = filterSearchItems(indexCache ?? [], '', 18);
+        activeIdx = 0;
+        renderList();
+      });
+      li.appendChild(clear);
       listEl.appendChild(li);
       countEl.textContent = '0 项';
       return;
@@ -185,7 +199,19 @@ const { archiveCount } = Astro.props;
       sub.textContent = item.subtitle;
       body.append(title, sub);
 
-      btn.append(kind, body);
+      // 选中后会做什么：作品滚到卡片，外链和归档打开，动作项执行
+      const hint = document.createElement('span');
+      hint.className = 'cmd-hint';
+      hint.textContent =
+        item.kind === 'work'
+          ? '定位'
+          : item.action === 'next-joke'
+            ? '切台'
+            : item.action === 'copy-llm-usage'
+              ? '复制'
+              : '打开';
+
+      btn.append(kind, body, hint);
       btn.addEventListener('click', () => executeItem(item));
       li.appendChild(btn);
       listEl.appendChild(li);

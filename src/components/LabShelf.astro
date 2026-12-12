@@ -6,18 +6,23 @@ import { LAB_ITEMS } from '../data/works';
   <h2 class="shelf-heading">更多作品与小实验</h2>
   <div class="lab-grid">
     {LAB_ITEMS.map((item) => (
-      <a
-        class="lab-item"
-        href={item.primaryHref}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
+      <article class="lab-item">
         <div class="lab-top">
           <span class="lab-name">{item.name}</span>
           <span class="lab-stack">{item.stack}</span>
         </div>
         <p class="lab-summary">{item.summary}</p>
-      </a>
+        <div class="lab-links">
+          {item.primaryHref !== item.repoHref && (
+            <a class="link-subtle" href={item.primaryHref} target="_blank" rel="noopener noreferrer">
+              线上地址
+            </a>
+          )}
+          <a class="link-subtle" href={item.repoHref} target="_blank" rel="noopener noreferrer">
+            GitHub
+          </a>
+        </div>
+      </article>
     ))}
   </div>
 </section>

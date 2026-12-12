@@ -22,6 +22,7 @@ const {
 } = Astro.props;
 
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site || 'https://michaelooo.github.io');
+const ogImage = new URL('/og-image.jpg', Astro.site || 'https://michaelooo.github.io');
 ---
 
 <!doctype html>
@@ -39,6 +40,10 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site || 'https://michaelo
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl.href} />
+    <meta property="og:image" content={ogImage.href} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="theme-color" content="#f5f3ee" />
   </head>
   <body>
     <a class="skip-link" href="#content">跳到主内容</a>
@@ -70,6 +75,7 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site || 'https://michaelo
               <path d="m20 20-3.5-3.5" />
             </svg>
             <span class="top-cmd-label">搜索作品与归档</span>
+            <span class="top-cmd-label-short">搜索</span>
             <kbd class="kbd-cap" aria-hidden="true">⌘K</kbd>
           </button>
         </div>

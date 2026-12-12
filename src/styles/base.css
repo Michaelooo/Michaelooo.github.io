@@ -201,12 +201,15 @@ button {
   transform: scale(0.98);
 }
 
+.top-cmd-label-short {
+  display: none;
+}
+
 /* 外链标记：一支统一的箭头描边，颜色跟着链接走 */
 .link-primary[target="_blank"]::after,
 .link-subtle[target="_blank"]::after,
 .dock-item[target="_blank"]::after,
-.footer-links a[target="_blank"]::after,
-.lab-item[target="_blank"] .lab-name::after {
+.footer-links a[target="_blank"]::after {
   content: "";
   display: inline-block;
   flex: none;
@@ -263,7 +266,7 @@ button {
   transform: translateX(-50%);
   z-index: 60;
   max-width: calc(100vw - 24px);
-  transition: opacity 0.2s ease, transform 0.26s var(--ease-spring), visibility 0s linear 0s;
+  transition: opacity 0.2s ease, transform 0.26s var(--ease-out), visibility 0s linear 0s;
 }
 
 /* hero 还在视口里时收起：固定浮层在首屏会盖住第一排卡片 */
@@ -304,7 +307,7 @@ button {
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.18s ease, color 0.18s ease, transform 0.2s var(--ease-spring);
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.2s var(--ease-out);
 }
 
 .dock-item:hover {
@@ -336,6 +339,10 @@ button {
   .top-cmd-label,
   .top-cmd-btn .kbd-cap {
     display: none;
+  }
+
+  .top-cmd-label-short {
+    display: inline;
   }
 
   .dock {
@@ -371,7 +378,7 @@ dialog.cmd-dialog {
   opacity: 0;
   transition-property: opacity, transform, display, overlay;
   transition-duration: 0.22s;
-  transition-timing-function: var(--ease-spring);
+  transition-timing-function: var(--ease-out);
   transition-behavior: allow-discrete;
 }
 
@@ -493,7 +500,7 @@ dialog.cmd-dialog[open]:not([data-closing])::backdrop {
 .cmd-item-btn {
   width: 100%;
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
@@ -553,9 +560,19 @@ dialog.cmd-dialog[open]:not([data-closing])::backdrop {
 }
 
 .cmd-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
   padding: 28px 16px;
   text-align: center;
   font-size: 0.88rem;
+  color: var(--ink-muted);
+}
+
+.cmd-hint {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
   color: var(--ink-muted);
 }
 
@@ -601,7 +618,7 @@ dialog.cmd-dialog[open]:not([data-closing])::backdrop {
   box-shadow: 0 12px 30px rgba(24, 22, 18, 0.25);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.2s ease, transform 0.22s var(--ease-spring);
+  transition: opacity 0.2s ease, transform 0.22s var(--ease-out);
 }
 
 .desk-toast[data-visible="true"] {

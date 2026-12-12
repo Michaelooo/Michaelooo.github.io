@@ -70,9 +70,12 @@ const grilleDots = Array.from({ length: 18 });
 
   <div class="artifact-foot">
     <div class="artifact-links">
-      <a class="link-primary" href={work.primaryHref} target="_blank" rel="noopener noreferrer">
-        收听今日十条
-      </a>
+      <span class="cta-stack">
+        <a class="link-primary" href={work.primaryHref} target="_blank" rel="noopener noreferrer">
+          收听今日十条
+        </a>
+        <span class="plain-meta host-note">自建主机 · HTTP</span>
+      </span>
       {work.secondaryHref && (
         <a class="link-subtle" href={work.secondaryHref} target="_blank" rel="noopener noreferrer">
           {work.secondaryLabel}
@@ -84,7 +87,6 @@ const grilleDots = Array.from({ length: 18 });
         </a>
       )}
     </div>
-    <span class="plain-meta host-note">自建主机 · HTTP</span>
   </div>
 </article>
 
@@ -96,17 +98,23 @@ const grilleDots = Array.from({ length: 18 });
   const counterEl = document.getElementById('laugh-counter');
   const btn = document.getElementById('laugh-next-btn');
 
+  // 指针按频率在 88–108 刻度上的真实位置走（0 = 88，1 = 108）
+  function needleFor(freq) {
+    const mhz = parseFloat(String(freq).replace('FM ', ''));
+    if (Number.isNaN(mhz)) return 0.17;
+    return Math.min(1, Math.max(0, (mhz - 88) / 20));
+  }
+
   function showNext() {
     idx = (idx + 1) % jokes.length;
     const item = jokes[idx];
     if (textEl) textEl.textContent = item.text;
     if (freqEl) freqEl.textContent = item.freq;
     if (counterEl) counterEl.textContent = `${idx + 1} / ${jokes.length}`;
-    if (needleEl) {
-      const pct = 14 + ((idx * 17) % 74);
-      needleEl.style.left = `${pct}%`;
-    }
+    if (needleEl) needleEl.style.setProperty('--needle', String(needleFor(item.freq)));
   }
+
+  if (needleEl) needleEl.style.setProperty('--needle', String(needleFor(jokes[0].freq)));
 
   btn?.addEventListener('click', showNext);
   window.addEventListener('michael:next-joke', showNext);

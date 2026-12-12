@@ -82,6 +82,7 @@ const work = CORE_WORKS.find((w) => w.id === 'chrome-side-tabs')!;
     }
 
     const items = Array.from(siftStack.querySelectorAll<HTMLElement>('.sift-tab'));
+    const before = new Map(items.map((el) => [el, el.getBoundingClientRect().top]));
     items.sort((a, b) => {
       if (next) {
         return (GROUP_RANK[a.dataset.group || 'keep'] ?? 9) - (GROUP_RANK[b.dataset.group || 'keep'] ?? 9);
@@ -95,6 +96,20 @@ const work = CORE_WORKS.find((w) => w.id === 'chrome-side-tabs')!;
         tag.textContent = next ? el.dataset.groupLabel || '' : el.dataset.hint || '';
       }
       siftStack.appendChild(el);
+    });
+
+    // FLIP：先按原位置的反向偏移摆回去，再让 .sift-tab 上已有的 transform 过渡把它们送到位
+    items.forEach((el) => {
+      const delta = (before.get(el) ?? 0) - el.getBoundingClientRect().top;
+      if (delta !== 0) {
+        el.style.transition = 'none';
+        el.style.transform = `translateY(${delta}px)`;
+      }
+    });
+    void siftStack.offsetHeight;
+    items.forEach((el) => {
+      el.style.transition = '';
+      el.style.transform = '';
     });
   });
 </script>
