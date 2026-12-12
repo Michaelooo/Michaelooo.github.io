@@ -1,0 +1,107 @@
+---
+import { CORE_WORKS } from '../../data/works';
+
+const work = CORE_WORKS.find((w) => w.id === 'cc-notify')!;
+---
+
+<article id="cc-notify" class="artifact">
+  <div class="notify-inner">
+    <div class="card-lockup-row">
+      <div class="card-lockup">
+        <span class="card-emblem emblem-notify" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+            <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+          </svg>
+        </span>
+        <div>
+          <h2 class="card-display-title">{work.name}</h2>
+          <span class="card-sub-label">{work.subtitle}</span>
+        </div>
+      </div>
+
+      <div class="notify-switch-pill">
+        <span class="notify-state-lbl" id="notify-state-lbl">盯着屏幕</span>
+        <button
+          type="button"
+          class="tactile-switch"
+          id="notify-switch"
+          role="switch"
+          aria-checked="false"
+          aria-label="切换在场状态：盯着屏幕或离开工位"
+        ></button>
+      </div>
+    </div>
+
+    <p class="artifact-desc">{work.tagline}</p>
+
+    <div class="notify-gates" id="notify-gates" data-mode="present">
+      <div class="gate-row">
+        <span class="gate-name">① 锁屏 / 休眠状态</span>
+        <span class="gate-val" id="gate-1">屏幕亮着</span>
+      </div>
+      <div class="gate-row">
+        <span class="gate-name">② 前台窗口归属</span>
+        <span class="gate-val" id="gate-2">正停在发起终端</span>
+      </div>
+      <div class="gate-row">
+        <span class="gate-name">③ 键鼠活跃度</span>
+        <span class="gate-val" id="gate-3">4 秒前刚有输入</span>
+      </div>
+    </div>
+
+    <div class="notify-banner" id="notify-banner" data-mode="present" aria-live="polite">
+      <span class="notify-banner-head" id="notify-b-head">安静免打扰 · Bark 保持静默</span>
+      <span class="notify-banner-body" id="notify-b-body">你人就在当前终端里，AI 需要确认时不会往手机乱弹通知。</span>
+    </div>
+  </div>
+
+  <div class="artifact-foot">
+    <div class="artifact-links">
+      <a class="link-primary" href={work.primaryHref} target="_blank" rel="noopener noreferrer">
+        介绍页
+      </a>
+      {work.repoHref && (
+        <a class="link-subtle" href={work.repoHref} target="_blank" rel="noopener noreferrer">
+          GitHub
+        </a>
+      )}
+    </div>
+  </div>
+</article>
+
+<script>
+  const sw = document.getElementById('notify-switch');
+  const lbl = document.getElementById('notify-state-lbl');
+  const gates = document.getElementById('notify-gates');
+  const g1 = document.getElementById('gate-1');
+  const g2 = document.getElementById('gate-2');
+  const g3 = document.getElementById('gate-3');
+  const banner = document.getElementById('notify-banner');
+  const bHead = document.getElementById('notify-b-head');
+  const bBody = document.getElementById('notify-b-body');
+
+  sw?.addEventListener('click', () => {
+    const away = sw.getAttribute('aria-checked') !== 'true';
+    sw.setAttribute('aria-checked', String(away));
+    if (lbl) lbl.textContent = away ? '离开工位' : '盯着屏幕';
+    if (gates) gates.dataset.mode = away ? 'away' : 'present';
+    if (g1) g1.textContent = away ? '已锁屏 / 离开' : '屏幕亮着';
+    if (g2) g2.textContent = away ? '已切离编码窗口' : '正停在发起终端';
+    if (g3) g3.textContent = away ? '键鼠空闲 > 60s' : '4 秒前刚有输入';
+    if (banner) {
+      banner.dataset.mode = away ? 'away' : 'present';
+      banner.dataset.buzz = 'false';
+      if (away) {
+        void banner.offsetWidth;
+        banner.dataset.buzz = 'true';
+      }
+    }
+    if (bHead) bHead.textContent = away ? 'Bark 已立刻推到手机' : '安静免打扰 · Bark 保持静默';
+    if (bBody) {
+      bBody.textContent = away
+        ? '「Claude Code 等你允许一条命令」—— 马上回来拍板，不让模型空等。'
+        : '你人就在当前终端里，AI 需要确认时不会往手机乱弹通知。';
+    }
+  });
+</script>

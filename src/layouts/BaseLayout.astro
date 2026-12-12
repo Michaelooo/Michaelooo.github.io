@@ -1,0 +1,108 @@
+---
+import { PROFILE } from '../data/works';
+import FloatingDock from '../components/FloatingDock.astro';
+import CommandPalette from '../components/CommandPalette.astro';
+import '../styles/tokens.css';
+import '../styles/base.css';
+import '../styles/desk.css';
+import '../styles/archive.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  activeNav: 'desk' | 'archive';
+}
+
+const {
+  title = `${PROFILE.name} — 个人主页`,
+  description = PROFILE.tagline,
+  activeNav,
+} = Astro.props;
+
+const canonicalUrl = new URL(Astro.url.pathname, Astro.site || 'https://michaelooo.github.io');
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl.href} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate" type="application/rss+xml" title={`${PROFILE.name} — 归档笔记`} href="/rss.xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl.href} />
+  </head>
+  <body>
+    <a class="skip-link" href="#content">跳到主内容</a>
+
+    <div class="page-shell">
+      <header class="site-top">
+        <a class="identity-link" href="/">
+          <img
+            class="identity-avatar"
+            src={PROFILE.avatar}
+            alt=""
+            width="30"
+            height="30"
+            decoding="async"
+          />
+          <span class="identity-name">{PROFILE.siteLabel}</span>
+          <span class="identity-handle">{PROFILE.handle}</span>
+        </a>
+
+        <div class="top-actions">
+          <button
+            type="button"
+            class="top-cmd-btn"
+            data-open-palette
+            aria-label="搜索作品和归档"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <span class="top-cmd-label">搜索作品与归档</span>
+          </button>
+        </div>
+      </header>
+
+      <main id="content" tabindex="-1">
+        <slot />
+      </main>
+
+      <footer class="site-footer">
+        <span>{PROFILE.name} · {PROFILE.siteLabel}</span>
+        <div class="footer-links">
+          <a href="/archive/">旧文归档 (52)</a>
+          <a href="/rss.xml">RSS</a>
+          <a href={PROFILE.githubUrl} target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+      </footer>
+    </div>
+
+    <FloatingDock activeNav={activeNav} />
+    <CommandPalette />
+    <div id="desk-toast" class="desk-toast" role="status" aria-live="polite" data-visible="false"></div>
+
+    <script>
+      let toastTimer: number | undefined;
+      window.addEventListener('michael:toast', (event) => {
+        const toast = document.getElementById('desk-toast');
+        if (!toast) return;
+        const detail = (event as CustomEvent<string>).detail;
+        toast.textContent = detail;
+        toast.dataset.visible = 'true';
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => {
+          toast.dataset.visible = 'false';
+        }, 2000);
+      });
+    </script>
+  </body>
+</html>

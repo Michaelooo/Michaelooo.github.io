@@ -1,49 +1,22 @@
 {
-  "name": "michaelcheng_blog",
-  "version": "1.0.0",
+  "name": "michaelooo-github-io",
+  "version": "2.0.0",
   "private": true,
-  "hexo": {
-    "version": "6.3.0"
-  },
+  "type": "module",
   "scripts": {
-    "postinstall": "patch-package",
-    "start": "hexo server",
-    "start:local": "hexo clean && hexo generate && http-server -p 4000 ./public",
-    "clean": "hexo clean",
-    "build": "hexo clean && hexo generate",
-    "tiny": "node ./tinyPng.mjs"
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "migrate": "node --experimental-strip-types scripts/migrate-posts.mjs",
+    "verify": "node scripts/verify-site.mjs"
   },
   "dependencies": {
-    "hexo": "^6.3.0",
-    "hexo-admonition": "^1.1.2",
-    "hexo-deployer-git": "^4.0.0",
-    "hexo-deployer-rsync": "^2.0.0",
-    "hexo-generator-archive": "^2.0.0",
-    "hexo-generator-category": "^2.0.0",
-    "hexo-generator-feed": "^3.0.0",
-    "hexo-generator-index-pin-top": "^0.2.2",
-    "hexo-generator-search": "^2.4.3",
-    "hexo-generator-tag": "^2.0.0",
-    "hexo-lazyload-image": "^1.0.13",
-    "hexo-migrator-rss": "^1.1.0",
-    "hexo-prism-plugin": "^2.3.0",
-    "hexo-renderer-ejs": "^2.0.0",
-    "hexo-renderer-marked": "^6.0.0",
-    "hexo-renderer-stylus": "^2.1.0",
-    "hexo-server": "^3.0.0",
-    "hexo-tag-echarts3": "^1.1.2",
-    "simple-git-commit": "0.0.2"
+    "astro": "^5.16.6"
   },
   "devDependencies": {
-    "cz-conventional-changelog": "^3.1.0",
-    "imagemin": "^8.0.1",
-    "imagemin-jpegtran": "^7.0.0",
-    "imagemin-pngquant": "^9.0.2",
-    "patch-package": "^6.5.1"
-  },
-  "config": {
-    "commitizen": {
-      "path": "./node_modules/simple-git-commit"
-    }
+    "@astrojs/check": "^0.9.6",
+    "typescript": "^5.9.3"
   }
 }

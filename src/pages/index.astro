@@ -1,0 +1,31 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Hero from '../components/Hero.astro';
+import LaughFmWidget from '../components/widgets/LaughFmWidget.astro';
+import LlmUsageWidget from '../components/widgets/LlmUsageWidget.astro';
+import ChromeRssWidget from '../components/widgets/ChromeRssWidget.astro';
+import SiftWidget from '../components/widgets/SiftWidget.astro';
+import CcNotifyWidget from '../components/widgets/CcNotifyWidget.astro';
+import SteelDawnWidget from '../components/widgets/SteelDawnWidget.astro';
+import LabShelf from '../components/LabShelf.astro';
+
+const archivePosts = await getCollection('archive');
+---
+
+<BaseLayout activeNav="desk">
+  <Hero />
+
+  <section class="desk-grid">
+    <LaughFmWidget />
+    <LlmUsageWidget />
+
+    <ChromeRssWidget />
+    <SiftWidget />
+
+    <CcNotifyWidget />
+    <SteelDawnWidget />
+  </section>
+
+  <LabShelf archiveCount={archivePosts.length} />
+</BaseLayout>

@@ -1,0 +1,53 @@
+:root {
+  /* Desk & Paper Surfaces (Single Sunlit Studio Light Flagship) */
+  --desk-bg: #f5f3ee;
+  --desk-light: #fcfbf8;
+  --desk-shade: #ebe7de;
+  --surface: #ffffff;
+  --surface-warm: #faf8f3;
+  --surface-subtle: #f2efe8;
+
+  /* Ink Hierarchy (WCAG AAA/AA Verified >= 4.5:1 on #F5F3EE) */
+  --ink: #181715;
+  --ink-secondary: #56524a;
+  --ink-muted: #68635b;
+
+  /* Hairlines & Physical Shadows */
+  --line: rgba(24, 22, 18, 0.09);
+  --line-strong: rgba(24, 22, 18, 0.16);
+  --highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --shadow-artifact:
+    0 1px 2px rgba(24, 22, 18, 0.06),
+    0 16px 34px -14px rgba(24, 22, 18, 0.11);
+  --shadow-artifact-hover:
+    0 2px 6px rgba(24, 22, 18, 0.07),
+    0 24px 46px -16px rgba(24, 22, 18, 0.16);
+  --shadow-dock:
+    0 1px 2px rgba(24, 22, 18, 0.08),
+    0 18px 40px -10px rgba(24, 22, 18, 0.22);
+
+  /* Artifact-Native Pigments */
+  --pigment-green: #1f8a5b;
+  --pigment-amber: #c97a10;
+  --pigment-blue: #1d5bff;
+  --pigment-red: #d94826;
+  --pigment-cream: #f7efe0;
+  --pigment-cream-deep: #efe2c8;
+  --pigment-bronze: #7c4f0d;
+  --pigment-lcd: #dce3d2;
+  --pigment-lcd-bezel: #c3ccb7;
+  --pigment-lcd-ink: #22301c;
+
+  /* Typography */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
+  --font-serif: "Songti SC", "STSong", "Noto Serif SC", Georgia, "Times New Roman", serif;
+  --font-mono: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+
+  /* Layout & Motion */
+  --container-max: 1160px;
+  --gutter: clamp(18px, 4.5vw, 56px);
+  --radius-artifact: 20px;
+  --radius-inner: 12px;
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-snappy: cubic-bezier(0.2, 0.85, 0.3, 1);
+}

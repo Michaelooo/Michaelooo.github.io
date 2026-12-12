@@ -1,0 +1,27 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { PROFILE } from '../data/works';
+---
+
+<BaseLayout
+  title={`404 — ${PROFILE.name}`}
+  description="这一页不在桌面上。"
+  activeNav="desk"
+>
+  <section class="article-sheet" style="text-align:center;max-width:560px;margin-top:24px">
+    <p style="font-family:var(--font-mono);font-size:0.85rem;color:var(--ink-muted);margin:0 0 8px">
+      404 · PAGE NOT ON DESK
+    </p>
+    <h1 class="article-title" style="margin-bottom:10px">这张卡片没摆在桌面上</h1>
+    <p class="artifact-desc" style="margin:0 0 24px">
+      可能是旧博客搬进归档后换了地址，或者你顺手敲错了路径。直接回桌面，或者按 ⌘K 搜一下。
+    </p>
+    <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap">
+      <a class="dock-item" href="/" style="background:var(--ink);color:#fff">回到作品桌面</a>
+      <a class="dock-item" href="/archive/" style="border:1px solid var(--line-strong)">翻阅 52 篇归档</a>
+      <button type="button" class="dock-item" data-open-palette style="border:1px solid var(--line-strong)">
+        站内搜索
+      </button>
+    </div>
+  </section>
+</BaseLayout>

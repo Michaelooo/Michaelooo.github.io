@@ -1,0 +1,161 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { PROFILE } from '../../data/works';
+
+const posts = (await getCollection('archive')).sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime(),
+);
+
+const byYear = new Map<string, typeof posts>();
+const categoryCounts = new Map<string, number>();
+
+for (const post of posts) {
+  const year = String(post.data.date.getUTCFullYear());
+  const list = byYear.get(year) || [];
+  list.push(post);
+  byYear.set(year, list);
+
+  for (const cat of post.data.categories) {
+    categoryCounts.set(cat, (categoryCounts.get(cat) || 0) + 1);
+  }
+}
+
+const years = Array.from(byYear.entries()).sort((a, b) => Number(b[0]) - Number(a[0]));
+const topCategories = Array.from(categoryCounts.entries())
+  .sort((a, b) => b[1] - a[1])
+  .slice(0, 8)
+  .map(([name]) => name);
+---
+
+<BaseLayout
+  title={`旧文归档 (${posts.length}) — ${PROFILE.name}`}
+  description="2016–2023 年历史技术博客归档，按年份整理并支持即时筛选。"
+  activeNav="archive"
+>
+  <section class="archive-head">
+    <h1 class="archive-title">旧文归档</h1>
+    <p class="archive-sub">
+      2016–2023 年写下的 {posts.length} 篇技术笔记与踩坑记录。博客基本停更了，把它们整齐收进这个抽屉里。
+    </p>
+  </section>
+
+  <div class="archive-toolbar">
+    <label for="archive-search" class="sr-only">按标题、年份或标签筛选归档文章</label>
+    <input
+      id="archive-search"
+      class="archive-search"
+      type="search"
+      placeholder="筛选标题、标签或年份（例如 Vue、Go、Mac、2023）…"
+      autocomplete="off"
+    />
+    <div class="archive-pills" role="group" aria-label="按分类筛选">
+      <button type="button" class="filter-pill" data-cat="" aria-pressed="true">
+        全部 ({posts.length})
+      </button>
+      {topCategories.map((cat) => (
+        <button type="button" class="filter-pill" data-cat={cat} aria-pressed="false">
+          {cat}
+        </button>
+      ))}
+    </div>
+  </div>
+
+  <div id="archive-groups">
+    {years.map(([year, list]) => (
+      <section class="archive-year-group" data-year-group={year}>
+        <div class="archive-year-head">
+          <h2 class="archive-year-label">{year}</h2>
+          <span class="archive-year-count" data-year-count>{list.length} 篇</span>
+        </div>
+        <ul class="archive-list">
+          {list.map((post) => {
+            const iso = post.data.date.toISOString();
+            const md = iso.slice(5, 10);
+            const cats = post.data.categories;
+            const tags = post.data.tags;
+            const searchBlob = [post.data.title, year, ...cats, ...tags].join(' ').toLowerCase();
+            return (
+              <li
+                class="archive-row"
+                data-search={searchBlob}
+                data-cats={cats.join('|')}
+              >
+                <a class="archive-link" href={`/archive/${post.id}/`}>
+                  <span class="archive-md">{md}</span>
+                  <span class="archive-row-title">{post.data.title}</span>
+                  <span class="archive-row-meta">
+                    {cats[0] ? `${cats[0]} · ` : ''}{post.data.readingMinutes} 分钟
+                  </span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    ))}
+  </div>
+
+  <div id="archive-empty" class="archive-empty" hidden>
+    <p style="margin:0 0 12px">没有匹配的归档文章。</p>
+    <button type="button" class="filter-pill" id="archive-reset-btn" aria-pressed="false">
+      重置筛选
+    </button>
+  </div>
+</BaseLayout>
+
+<script>
+  const searchInput = document.getElementById('archive-search') as HTMLInputElement | null;
+  const catButtons = document.querySelectorAll<HTMLButtonElement>('[data-cat]');
+  const groups = document.querySelectorAll<HTMLElement>('[data-year-group]');
+  const emptyBox = document.getElementById('archive-empty');
+  const resetBtn = document.getElementById('archive-reset-btn');
+
+  let activeCat = '';
+
+  function applyFilter(): void {
+    const q = (searchInput?.value || '').trim().toLowerCase();
+    const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+    let totalVisible = 0;
+
+    groups.forEach((group) => {
+      const rows = group.querySelectorAll<HTMLElement>('.archive-row');
+      let yearVisible = 0;
+
+      rows.forEach((row) => {
+        const hay = row.dataset.search || '';
+        const cats = (row.dataset.cats || '').split('|').filter(Boolean);
+        const matchCat = !activeCat || cats.includes(activeCat);
+        const matchQuery = tokens.every((t) => hay.includes(t));
+        const show = matchCat && matchQuery;
+        row.hidden = !show;
+        if (show) yearVisible += 1;
+      });
+
+      group.hidden = yearVisible === 0;
+      const countEl = group.querySelector('[data-year-count]');
+      if (countEl) countEl.textContent = `${yearVisible} 篇`;
+      totalVisible += yearVisible;
+    });
+
+    if (emptyBox) emptyBox.hidden = totalVisible > 0;
+  }
+
+  searchInput?.addEventListener('input', applyFilter);
+
+  catButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeCat = btn.dataset.cat || '';
+      catButtons.forEach((b) => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+      applyFilter();
+    });
+  });
+
+  resetBtn?.addEventListener('click', () => {
+    if (searchInput) searchInput.value = '';
+    activeCat = '';
+    catButtons.forEach((b, i) => b.setAttribute('aria-pressed', i === 0 ? 'true' : 'false'));
+    applyFilter();
+    searchInput?.focus();
+  });
+</script>

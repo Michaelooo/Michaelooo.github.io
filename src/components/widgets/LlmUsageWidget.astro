@@ -1,0 +1,171 @@
+---
+import { CORE_WORKS, LLM_PROVIDERS } from '../../data/works';
+
+const work = CORE_WORKS.find((w) => w.id === 'llm-usage')!;
+const initial = LLM_PROVIDERS[0];
+---
+
+<article id="llm-usage" class="artifact">
+  <div class="win-bar">
+    <span class="win-dots" aria-hidden="true">
+      <i style="background:#FF5F57"></i>
+      <i style="background:#FEBC2E"></i>
+      <i style="background:#28C840"></i>
+    </span>
+    <span class="win-title">llm-usage --watch</span>
+    <span class="win-spacer" aria-hidden="true"></span>
+  </div>
+
+  <div class="win-body">
+    <div class="card-lockup-row">
+      <div class="card-lockup">
+        <span class="card-emblem emblem-cli" aria-hidden="true">$_</span>
+        <div>
+          <h2 class="card-display-title">{work.name}</h2>
+          <span class="card-sub-label">{work.subtitle}</span>
+        </div>
+      </div>
+    </div>
+
+    <p class="artifact-desc">{work.tagline}</p>
+
+    <div class="workday-box">
+      <div class="workday-row">
+        <span>本周工作日进度</span>
+        <span id="workday-label">计算中…</span>
+      </div>
+      <div class="workday-track" role="progressbar" aria-label="本周工作日进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" id="workday-track">
+        <div class="workday-fill" id="workday-fill" style="width: 50%"></div>
+      </div>
+    </div>
+
+    <div class="provider-tabs" role="tablist" aria-label="大模型渠道切换">
+      {LLM_PROVIDERS.map((p, idx) => (
+        <button
+          type="button"
+          class="provider-tab"
+          role="tab"
+          aria-selected={idx === 0 ? 'true' : 'false'}
+          data-provider-btn={p.id}
+          data-name={p.name}
+          data-plan={p.plan}
+          data-used={String(p.used)}
+          data-window={p.windowLabel}
+          data-reset={p.resetHint}
+          data-delta={p.delta}
+          data-detail={p.detail}
+          data-tone={p.tone}
+        >
+          {p.name}
+        </button>
+      ))}
+    </div>
+
+    <div class="provider-panel" role="tabpanel" aria-live="polite">
+      <div class="provider-top">
+        <div>
+          <span class="provider-name" id="llm-p-name">{initial.name}</span>
+          <span class="provider-plan" id="llm-p-plan">{initial.plan}</span>
+        </div>
+        <span class="provider-pct" id="llm-p-pct" style={`color:${initial.tone}`}>{initial.used}%</span>
+      </div>
+      <div class="provider-bar">
+        <div
+          class="provider-bar-fill"
+          id="llm-p-bar"
+          style={`width:${initial.used}%;background:${initial.tone}`}
+        ></div>
+      </div>
+      <div class="provider-sub">
+        <span id="llm-p-window">{initial.windowLabel} · {initial.delta}</span>
+        <span id="llm-p-reset">{initial.resetHint}</span>
+      </div>
+      <div class="provider-detail" id="llm-p-detail">{initial.detail}</div>
+    </div>
+  </div>
+
+  <div class="artifact-foot">
+    <button type="button" class="copy-cmd-btn" id="copy-llm-btn" aria-label="复制安装运行命令 npx @michaelooo/llm-usage">
+      <span>$ npx @michaelooo/llm-usage</span>
+      <span id="copy-llm-state" style="color:var(--ink-muted)">复制</span>
+    </button>
+
+    <div class="artifact-links">
+      <a class="link-primary" href={work.primaryHref} target="_blank" rel="noopener noreferrer">
+        介绍页
+      </a>
+      {work.repoHref && (
+        <a class="link-subtle" href={work.repoHref} target="_blank" rel="noopener noreferrer">
+          GitHub
+        </a>
+      )}
+    </div>
+  </div>
+</article>
+
+<script>
+  import { computeWorkdayProgress } from '../../lib/workday';
+
+  const labelEl = document.getElementById('workday-label');
+  const fillEl = document.getElementById('workday-fill');
+  const trackEl = document.getElementById('workday-track');
+
+  function renderWorkday(): void {
+    if (!labelEl || !fillEl || !trackEl) return;
+    const progress = computeWorkdayProgress(new Date());
+    labelEl.textContent = progress.label;
+    fillEl.style.width = `${progress.percent}%`;
+    trackEl.setAttribute('aria-valuenow', String(Math.round(progress.percent)));
+  }
+
+  renderWorkday();
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) renderWorkday();
+  });
+
+  const tabs = document.querySelectorAll<HTMLButtonElement>('[data-provider-btn]');
+  const pName = document.getElementById('llm-p-name');
+  const pPlan = document.getElementById('llm-p-plan');
+  const pPct = document.getElementById('llm-p-pct');
+  const pBar = document.getElementById('llm-p-bar');
+  const pWindow = document.getElementById('llm-p-window');
+  const pReset = document.getElementById('llm-p-reset');
+  const pDetail = document.getElementById('llm-p-detail');
+
+  tabs.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      tabs.forEach((t) => t.setAttribute('aria-selected', t === btn ? 'true' : 'false'));
+      const used = btn.dataset.used || '0';
+      const tone = btn.dataset.tone || '#181715';
+      if (pName) pName.textContent = btn.dataset.name || '';
+      if (pPlan) pPlan.textContent = btn.dataset.plan || '';
+      if (pPct) {
+        pPct.textContent = `${used}%`;
+        pPct.style.color = tone;
+      }
+      if (pBar) {
+        pBar.style.width = `${used}%`;
+        pBar.style.backgroundColor = tone;
+      }
+      if (pWindow) pWindow.textContent = `${btn.dataset.window || ''} · ${btn.dataset.delta || ''}`;
+      if (pReset) pReset.textContent = btn.dataset.reset || '';
+      if (pDetail) pDetail.textContent = btn.dataset.detail || '';
+    });
+  });
+
+  const copyBtn = document.getElementById('copy-llm-btn');
+  const copyState = document.getElementById('copy-llm-state');
+  copyBtn?.addEventListener('click', async () => {
+    const cmd = 'npx @michaelooo/llm-usage';
+    try {
+      await navigator.clipboard.writeText(cmd);
+      if (copyState) copyState.textContent = '已复制';
+      window.dispatchEvent(new CustomEvent('michael:toast', { detail: `已复制 ${cmd}` }));
+      window.setTimeout(() => {
+        if (copyState) copyState.textContent = '复制';
+      }, 1800);
+    } catch {
+      window.dispatchEvent(new CustomEvent('michael:toast', { detail: `请手动复制：${cmd}` }));
+    }
+  });
+</script>

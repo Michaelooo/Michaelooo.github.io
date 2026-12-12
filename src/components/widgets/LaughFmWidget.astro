@@ -1,0 +1,126 @@
+---
+import { CORE_WORKS, FUNNY_DATASET_TABS, LAUGH_FM_JOKES } from '../../data/works';
+
+const work = CORE_WORKS.find((w) => w.id === 'laugh-fm')!;
+const first = LAUGH_FM_JOKES[0];
+const firstDs = FUNNY_DATASET_TABS[0];
+const grilleDots = Array.from({ length: 18 });
+---
+
+<article id="laugh-fm" class="artifact radio-card">
+  <div class="radio-inner">
+    <div class="card-lockup-row">
+      <div class="card-lockup">
+        <span class="card-emblem emblem-radio" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9" />
+            <path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5" />
+            <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" />
+            <path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5" />
+            <path d="M19.1 4.9C23 8.8 23 15.1 19.1 19" />
+          </svg>
+        </span>
+        <div>
+          <div class="card-title-line">
+            <h2 class="card-display-title">{work.name}</h2>
+          </div>
+          <span class="card-sub-label">{work.subtitle}</span>
+        </div>
+      </div>
+      <span class="radio-grille" aria-hidden="true">
+        {grilleDots.map(() => <i></i>)}
+      </span>
+    </div>
+
+    <p class="artifact-desc">{work.tagline}</p>
+
+    <div class="radio-dial" aria-hidden="true">
+      <span>88</span>
+      <span>94</span>
+      <span class="radio-freq-active" id="laugh-freq">{first.freq}</span>
+      <span>102</span>
+      <span>108 MHz</span>
+      <span class="radio-needle" id="laugh-needle"></span>
+    </div>
+
+    <p class="radio-bubble" id="laugh-joke-text" aria-live="polite">{first.text}</p>
+
+    <div class="radio-controls">
+      <button type="button" class="radio-btn" id="laugh-next-btn">
+        <span aria-hidden="true">↻</span>
+        <span>换一条段子</span>
+      </button>
+      <span class="plain-meta" id="laugh-counter">1 / {LAUGH_FM_JOKES.length}</span>
+    </div>
+
+    <div class="corpus-strip" aria-label="同源语料仓 funny-datasets">
+      <div class="corpus-tabs" role="tablist" aria-label="funny-datasets 语料分卷">
+        {FUNNY_DATASET_TABS.map((tab, idx) => (
+          <button
+            type="button"
+            class="corpus-tab"
+            role="tab"
+            aria-selected={idx === 0 ? 'true' : 'false'}
+            data-ds-tab={tab.id}
+            data-summary={tab.summary}
+          >
+            <span class="corpus-tab-name">{tab.label}</span>
+            <span class="corpus-tab-num">{tab.count}</span>
+          </button>
+        ))}
+      </div>
+      <p class="corpus-note" id="ds-summary" aria-live="polite">{firstDs.summary}</p>
+    </div>
+  </div>
+
+  <div class="artifact-foot">
+    <div class="artifact-links">
+      <a class="link-primary" href={work.primaryHref} target="_blank" rel="noopener noreferrer">
+        收听今日十条
+      </a>
+      {work.secondaryHref && (
+        <a class="link-subtle" href={work.secondaryHref} target="_blank" rel="noopener noreferrer">
+          {work.secondaryLabel}
+        </a>
+      )}
+      {work.repoHref && (
+        <a class="link-subtle" href={work.repoHref} target="_blank" rel="noopener noreferrer">
+          funny-datasets
+        </a>
+      )}
+    </div>
+  </div>
+</article>
+
+<script define:vars={{ jokes: LAUGH_FM_JOKES }}>
+  let idx = 0;
+  const textEl = document.getElementById('laugh-joke-text');
+  const freqEl = document.getElementById('laugh-freq');
+  const needleEl = document.getElementById('laugh-needle');
+  const counterEl = document.getElementById('laugh-counter');
+  const btn = document.getElementById('laugh-next-btn');
+
+  function showNext() {
+    idx = (idx + 1) % jokes.length;
+    const item = jokes[idx];
+    if (textEl) textEl.textContent = item.text;
+    if (freqEl) freqEl.textContent = item.freq;
+    if (counterEl) counterEl.textContent = `${idx + 1} / ${jokes.length}`;
+    if (needleEl) {
+      const pct = 14 + ((idx * 17) % 74);
+      needleEl.style.left = `${pct}%`;
+    }
+  }
+
+  btn?.addEventListener('click', showNext);
+  window.addEventListener('michael:next-joke', showNext);
+
+  const dsTabs = document.querySelectorAll('[data-ds-tab]');
+  const dsSummary = document.getElementById('ds-summary');
+  dsTabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      dsTabs.forEach((t) => t.setAttribute('aria-selected', t === tab ? 'true' : 'false'));
+      if (dsSummary) dsSummary.textContent = tab.getAttribute('data-summary') || '';
+    });
+  });
+</script>

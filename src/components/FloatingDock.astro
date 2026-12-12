@@ -1,0 +1,31 @@
+---
+import { PROFILE } from '../data/works';
+
+interface Props {
+  activeNav: 'desk' | 'archive';
+}
+
+const { activeNav } = Astro.props;
+---
+
+<div class="dock-wrap">
+  <nav class="dock" aria-label="主导航">
+    <a class="dock-item" href="/" aria-current={activeNav === 'desk' ? 'page' : undefined}>
+      主页
+    </a>
+    <a class="dock-item" href="/#lab">
+      更多作品
+    </a>
+    <a class="dock-item" href="/archive/" aria-current={activeNav === 'archive' ? 'page' : undefined}>
+      归档 <span class="dock-count">52</span>
+    </a>
+    <a
+      class="dock-item"
+      href={PROFILE.githubUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      GitHub
+    </a>
+  </nav>
+</div>

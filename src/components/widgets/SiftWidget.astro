@@ -1,0 +1,98 @@
+---
+import { CORE_WORKS, SIFT_DEMO_TABS } from '../../data/works';
+
+const work = CORE_WORKS.find((w) => w.id === 'chrome-side-tabs')!;
+---
+
+<article id="chrome-side-tabs" class="artifact">
+  <div class="sift-inner">
+    <div class="card-lockup-row">
+      <div class="card-lockup">
+        <span class="card-emblem emblem-sift" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="4.5" rx="1.5" />
+            <rect x="3" y="11" width="13" height="4.5" rx="1.5" />
+            <rect x="3" y="18" width="8" height="3.5" rx="1.2" />
+          </svg>
+        </span>
+        <div>
+          <h2 class="card-display-title">{work.name}</h2>
+          <span class="card-sub-label">{work.subtitle}</span>
+        </div>
+      </div>
+      <button type="button" class="sift-btn" id="sift-toggle-btn" aria-pressed="false">
+        一键判断
+      </button>
+    </div>
+
+    <p class="artifact-desc">{work.tagline}</p>
+
+    <div class="sift-status-strip" id="sift-status">
+      当前 41 个标签 · 点击右上角看看哪些在摸鱼、哪些最吃内存
+    </div>
+
+    <div class="sift-stack" id="sift-stack" data-grouped="false" aria-live="polite">
+      {SIFT_DEMO_TABS.map((t, i) => (
+        <div
+          class="sift-tab"
+          data-group={t.group}
+          data-order-orig={String(i)}
+          data-group-label={t.groupLabel}
+          data-hint={t.hint}
+        >
+          <span class="sift-tab-title">{t.title}</span>
+          <span class="sift-tab-tag" data-sift-tag>{t.hint}</span>
+        </div>
+      ))}
+    </div>
+  </div>
+
+  <div class="artifact-foot">
+    <div class="artifact-links">
+      <a class="link-primary" href={work.primaryHref} target="_blank" rel="noopener noreferrer">
+        介绍页
+      </a>
+      {work.repoHref && (
+        <a class="link-subtle" href={work.repoHref} target="_blank" rel="noopener noreferrer">
+          GitHub
+        </a>
+      )}
+    </div>
+  </div>
+</article>
+
+<script>
+  const siftBtn = document.getElementById('sift-toggle-btn');
+  const siftStack = document.getElementById('sift-stack');
+  const siftStatus = document.getElementById('sift-status');
+  const GROUP_RANK: Record<string, number> = { keep: 0, slack: 1, heavy: 2 };
+
+  siftBtn?.addEventListener('click', () => {
+    if (!siftStack) return;
+    const next = siftStack.dataset.grouped !== 'true';
+    siftStack.dataset.grouped = String(next);
+    siftBtn.setAttribute('aria-pressed', String(next));
+    siftBtn.textContent = next ? '恢复散乱' : '一键判断';
+    if (siftStatus) {
+      siftStatus.textContent = next
+        ? '已归类：保留 3 个工作页 · 揪出 2 个摸鱼页 · 建议释放 680MB 沉睡标签'
+        : '当前 41 个标签 · 点击右上角看看哪些在摸鱼、哪些最吃内存';
+    }
+
+    const items = Array.from(siftStack.querySelectorAll<HTMLElement>('.sift-tab'));
+    items.sort((a, b) => {
+      if (next) {
+        return (GROUP_RANK[a.dataset.group || 'keep'] ?? 9) - (GROUP_RANK[b.dataset.group || 'keep'] ?? 9);
+      }
+      return Number(a.dataset.orderOrig) - Number(b.dataset.orderOrig);
+    });
+
+    items.forEach((el) => {
+      const tag = el.querySelector('[data-sift-tag]');
+      if (tag) {
+        tag.textContent = next ? el.dataset.groupLabel || '' : el.dataset.hint || '';
+      }
+      siftStack.appendChild(el);
+    });
+  });
+</script>
