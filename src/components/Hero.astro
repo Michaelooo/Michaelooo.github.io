@@ -1,13 +1,13 @@
 ---
-import { PROFILE } from '../data/works';
+import { CORE_WORKS, PROFILE } from '../data/works';
 ---
 
 <section class="hero">
   <h1 class="hero-title">你好，我是 Michael</h1>
+  <p class="hero-lead">
+    这里摆了 {CORE_WORKS.length} 个能直接上手试的工具，先在页面上玩一下，再决定要不要点进去。
+  </p>
   <p class="hero-meta">
-    <span class="hero-status">
-      <span class="status-dot" aria-hidden="true"></span>
-      <span>{PROFILE.tagline}</span>
-    </span>
+    <span class="hero-status">{PROFILE.tagline}</span>
   </p>
 </section>

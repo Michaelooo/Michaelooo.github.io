@@ -1,10 +1,18 @@
+---
+interface Props {
+  archiveCount: number;
+}
+
+const { archiveCount } = Astro.props;
+---
+
 <dialog
   id="cmd-palette"
   class="cmd-dialog"
   closedby="any"
   aria-labelledby="cmd-palette-title"
 >
-  <h1 id="cmd-palette-title" class="sr-only">命令面板：搜索作品、小实验与 52 篇归档笔记</h1>
+  <h1 id="cmd-palette-title" class="sr-only">命令面板：搜索作品、小实验与 {archiveCount} 篇归档笔记</h1>
   <div class="cmd-head">
     <svg class="cmd-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
       <circle cx="11" cy="11" r="7" />
@@ -15,7 +23,11 @@
       id="cmd-input"
       class="cmd-input"
       type="search"
-      placeholder="搜作品、技术关键词或 52 篇归档…"
+      role="combobox"
+      aria-expanded="true"
+      aria-controls="cmd-list"
+      aria-autocomplete="list"
+      placeholder={`搜作品、技术关键词或 ${archiveCount} 篇归档…`}
       autocomplete="off"
       spellcheck="false"
       autofocus
@@ -45,6 +57,8 @@
   const countEl = document.getElementById('cmd-count') as HTMLSpanElement | null;
 
   let indexCache: SearchItem[] | null = null;
+  let indexFailed = false;
+  let isOpen = false;
   let visibleItems: SearchItem[] = [];
   let activeIdx = 0;
   let supportsDisplayTransition: boolean | undefined;
@@ -91,15 +105,49 @@
       const resp = await fetch('/search-index.json');
       if (!resp.ok) throw new Error('index fetch failed');
       indexCache = (await resp.json()) as SearchItem[];
+      indexFailed = false;
     } catch {
-      indexCache = [];
+      indexFailed = true;
     }
-    return indexCache;
+    return indexCache ?? [];
+  }
+
+  async function retryIndex(): Promise<void> {
+    indexCache = null;
+    indexFailed = false;
+    renderList();
+    const all = await loadIndex();
+    if (!isOpen) return;
+    visibleItems = filterSearchItems(all, input?.value ?? '', 18);
+    activeIdx = 0;
+    renderList();
   }
 
   function renderList(): void {
     if (!listEl || !countEl) return;
     listEl.textContent = '';
+    input?.removeAttribute('aria-activedescendant');
+
+    // 索引还没到手：区分「正在加载」和「加载失败」，失败要能重试
+    if (!indexCache) {
+      const li = document.createElement('li');
+      li.className = 'cmd-empty';
+      countEl.textContent = '';
+      if (indexFailed) {
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'cmd-retry';
+        retry.textContent = '索引加载失败 · 点此重试';
+        retry.addEventListener('click', () => {
+          void retryIndex();
+        });
+        li.appendChild(retry);
+      } else {
+        li.textContent = '正在加载索引…';
+      }
+      listEl.appendChild(li);
+      return;
+    }
 
     if (visibleItems.length === 0) {
       const li = document.createElement('li');
@@ -118,6 +166,7 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'cmd-item-btn';
+      btn.id = `cmd-opt-${idx}`;
       btn.setAttribute('role', 'option');
       btn.setAttribute('aria-selected', idx === activeIdx ? 'true' : 'false');
       btn.dataset.index = String(idx);
@@ -141,6 +190,7 @@
       li.appendChild(btn);
       listEl.appendChild(li);
     });
+    input?.setAttribute('aria-activedescendant', `cmd-opt-${activeIdx}`);
   }
 
   function updateActive(nextIdx: number): void {
@@ -152,6 +202,26 @@
       b.setAttribute('aria-selected', selected ? 'true' : 'false');
       if (selected) b.scrollIntoView({ block: 'nearest' });
     });
+    input?.setAttribute('aria-activedescendant', `cmd-opt-${activeIdx}`);
+  }
+
+  // 页内锚点直接滚过去，不整页跳转；本页没有这个元素才交给浏览器。
+  // dialog 关闭时焦点会回到顶栏的搜索按钮，所以把焦点接到目标卡片上，再给一圈高亮说明落点。
+  function goTo(href: string): void {
+    const id = href.startsWith('/#') ? href.slice(2) : '';
+    const target = id ? document.getElementById(id) : null;
+    if (!target) {
+      window.location.href = href;
+      return;
+    }
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+    target.setAttribute('tabindex', '-1');
+    target.focus({ preventScroll: true });
+    target.setAttribute('data-flash', 'true');
+    window.setTimeout(() => {
+      target.removeAttribute('data-flash');
+    }, 1200);
   }
 
   async function executeItem(item: SearchItem): Promise<void> {
@@ -166,22 +236,16 @@
       return;
     }
     if (item.action === 'next-joke') {
+      goTo('/#laugh-fm');
       if (document.getElementById('laugh-fm')) {
-        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        document.getElementById('laugh-fm')?.scrollIntoView({
-          behavior: reduced ? 'auto' : 'smooth',
-          block: 'center',
-        });
         window.dispatchEvent(new CustomEvent('michael:next-joke'));
-      } else {
-        window.location.href = '/#laugh-fm';
       }
       return;
     }
     if (item.external) {
       window.open(item.href, '_blank', 'noopener,noreferrer');
     } else {
-      window.location.href = item.href;
+      goTo(item.href);
     }
   }
 
@@ -190,9 +254,12 @@
     if (dialog.open) return;
     dialog.removeAttribute('data-closing');
     dialog.showModal();
+    isOpen = true;
     input.value = '';
     input.focus();
+    if (!indexCache) renderList();
     const all = await loadIndex();
+    if (!isOpen) return;
     visibleItems = filterSearchItems(all, '', 14);
     activeIdx = 0;
     renderList();
@@ -218,6 +285,7 @@
 
     dialog.addEventListener('close', () => {
       dialog.returnValue = '';
+      isOpen = false;
     });
 
     // Safari fallback for closedby="any" (pointerdown + pointerup outside dialog rect)
@@ -239,6 +307,7 @@
 
     input.addEventListener('input', async () => {
       const all = await loadIndex();
+      if (!isOpen) return;
       visibleItems = filterSearchItems(all, input.value, 18);
       activeIdx = 0;
       renderList();
@@ -291,5 +360,12 @@
         }
       }
     });
+
+    // 空闲时预取索引，第一次打开就有内容
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(() => {
+        void loadIndex();
+      });
+    }
   }
 </script>

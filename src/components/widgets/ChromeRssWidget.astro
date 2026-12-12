@@ -23,16 +23,15 @@ const initial = CHROME_RSS_MODES[0];
       </div>
     </div>
 
-    <p class="artifact-desc">{work.tagline}</p>
+    <p class="card-category">{work.category}<span class="demo-tag">示意数据</span></p>
 
     <div class="rss-toolbar">
-      <div class="seg-control" role="tablist" aria-label="chrome-rss 阅读模式切换">
+      <div class="seg-control" role="group" aria-label="chrome-rss 阅读模式切换">
         {CHROME_RSS_MODES.map((m, idx) => (
           <button
             type="button"
             class="seg-btn"
-            role="tab"
-            aria-selected={idx === 0 ? 'true' : 'false'}
+            aria-pressed={idx === 0 ? 'true' : 'false'}
             data-rss-mode={m.id}
             data-headline={m.headline}
             data-body={m.body}
@@ -45,7 +44,7 @@ const initial = CHROME_RSS_MODES[0];
       <span class="rss-toolbar-hint">主备多服务商自动容错</span>
     </div>
 
-    <div class="rss-pane" role="tabpanel" aria-live="polite">
+    <div class="rss-pane" aria-live="polite">
       <div class="rss-feeds" aria-hidden="true">
         <span class="rss-feed-item is-active"><span>Design Eng</span><b>12</b></span>
         <span class="rss-feed-item"><span>Hacker News</span><b>19</b></span>
@@ -58,12 +57,14 @@ const initial = CHROME_RSS_MODES[0];
         <div class="rss-article-meta" id="rss-meta">{initial.meta}</div>
       </div>
     </div>
+
+    <p class="artifact-caption">{work.tagline}</p>
   </div>
 
   <div class="artifact-foot">
     <div class="artifact-links">
       <a class="link-primary" href={work.primaryHref} target="_blank" rel="noopener noreferrer">
-        介绍页
+        打开介绍页
       </a>
       {work.repoHref && (
         <a class="link-subtle" href={work.repoHref} target="_blank" rel="noopener noreferrer">
@@ -82,7 +83,7 @@ const initial = CHROME_RSS_MODES[0];
 
   rssBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
-      rssBtns.forEach((t) => t.setAttribute('aria-selected', t === btn ? 'true' : 'false'));
+      rssBtns.forEach((t) => t.setAttribute('aria-pressed', t === btn ? 'true' : 'false'));
       if (rssHeadline) rssHeadline.textContent = btn.dataset.headline || '';
       if (rssBody) rssBody.textContent = btn.dataset.body || '';
       if (rssMeta) rssMeta.textContent = btn.dataset.meta || '';

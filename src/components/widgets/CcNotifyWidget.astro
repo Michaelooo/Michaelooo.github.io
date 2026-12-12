@@ -33,7 +33,7 @@ const work = CORE_WORKS.find((w) => w.id === 'cc-notify')!;
       </div>
     </div>
 
-    <p class="artifact-desc">{work.tagline}</p>
+    <p class="card-category">{work.category}<span class="demo-tag">示意数据</span></p>
 
     <div class="notify-gates" id="notify-gates" data-mode="present">
       <div class="gate-row">
@@ -54,12 +54,14 @@ const work = CORE_WORKS.find((w) => w.id === 'cc-notify')!;
       <span class="notify-banner-head" id="notify-b-head">安静免打扰 · Bark 保持静默</span>
       <span class="notify-banner-body" id="notify-b-body">你人就在当前终端里，AI 需要确认时不会往手机乱弹通知。</span>
     </div>
+
+    <p class="artifact-caption">{work.tagline}</p>
   </div>
 
   <div class="artifact-foot">
     <div class="artifact-links">
       <a class="link-primary" href={work.primaryHref} target="_blank" rel="noopener noreferrer">
-        介绍页
+        打开介绍页
       </a>
       {work.repoHref && (
         <a class="link-subtle" href={work.repoHref} target="_blank" rel="noopener noreferrer">

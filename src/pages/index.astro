@@ -11,10 +11,15 @@ import SteelDawnWidget from '../components/widgets/SteelDawnWidget.astro';
 import LabShelf from '../components/LabShelf.astro';
 
 const archivePosts = await getCollection('archive');
+const archiveCount = archivePosts.length;
 ---
 
-<BaseLayout activeNav="desk">
+<BaseLayout activeNav="desk" archiveCount={archiveCount}>
   <Hero />
+
+  <noscript>
+    <p class="plain-meta noscript-note">演示需要 JavaScript；每个作品仍可直接点开介绍页或 GitHub。</p>
+  </noscript>
 
   <section class="desk-grid">
     <LaughFmWidget />
@@ -25,7 +30,15 @@ const archivePosts = await getCollection('archive');
 
     <CcNotifyWidget />
     <SteelDawnWidget />
+
+    <a class="archive-bookmark" href="/archive/">
+      <div>
+        <div class="archive-bm-title">历史博客归档 · {archiveCount} 篇笔记（2016–2023）</div>
+        <p class="archive-bm-sub">早年的前端、Node、Go、Mac 折腾与排查记录都收在这里，按年份排好，支持即时搜索。</p>
+      </div>
+      <span class="archive-bm-cta">翻阅归档</span>
+    </a>
   </section>
 
-  <LabShelf archiveCount={archivePosts.length} />
+  <LabShelf />
 </BaseLayout>

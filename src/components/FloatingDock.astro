@@ -3,12 +3,13 @@ import { PROFILE } from '../data/works';
 
 interface Props {
   activeNav: 'desk' | 'archive';
+  archiveCount: number;
 }
 
-const { activeNav } = Astro.props;
+const { activeNav, archiveCount } = Astro.props;
 ---
 
-<div class="dock-wrap">
+<div class="dock-wrap" data-hidden={activeNav === 'desk' ? 'true' : 'false'}>
   <nav class="dock" aria-label="主导航">
     <a class="dock-item" href="/" aria-current={activeNav === 'desk' ? 'page' : undefined}>
       主页
@@ -17,7 +18,7 @@ const { activeNav } = Astro.props;
       更多作品
     </a>
     <a class="dock-item" href="/archive/" aria-current={activeNav === 'archive' ? 'page' : undefined}>
-      归档 <span class="dock-count">52</span>
+      归档 <span class="dock-count">{archiveCount}</span>
     </a>
     <a
       class="dock-item"
@@ -29,3 +30,21 @@ const { activeNav } = Astro.props;
     </a>
   </nav>
 </div>
+
+<script>
+  // 首屏不浮 dock：hero 还在视口里时它会盖住第一排卡片，滚过去再出现。
+  // 服务端按页面给出初始值（桌面页先收起），这里只负责随滚动切换；没有 hero 的页面直接显示。
+  const hero = document.querySelector('.hero');
+  const dockWrap = document.querySelector<HTMLElement>('.dock-wrap');
+
+  if (dockWrap) {
+    if (hero && 'IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(([entry]) => {
+        dockWrap.dataset.hidden = entry.isIntersecting ? 'true' : 'false';
+      });
+      observer.observe(hero);
+    } else {
+      dockWrap.dataset.hidden = 'false';
+    }
+  }
+</script>

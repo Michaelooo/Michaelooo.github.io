@@ -23,26 +23,38 @@ const work = CORE_WORKS.find((w) => w.id === 'steel-dawn')!;
       </div>
     </div>
 
-    <p class="artifact-desc">{work.tagline}</p>
+    <p class="card-category">{work.category}<span class="demo-tag">示意数据</span></p>
 
     <div class="lcd-bezel">
       <div class="lcd-hud">
         <span>STEEL DAWN · MINI LCD</span>
-        <span id="tank-score">SCORE 000</span>
+        <span id="tank-score" aria-live="polite">SCORE 000</span>
       </div>
       <canvas
         id="tank-canvas"
         class="lcd-canvas lcd-canvas-wide"
         width="440"
         height="112"
-        aria-label="钢铁黎明迷你像素坦克演示，点击屏幕或开炮按钮发射炮弹"
+        aria-label="钢铁黎明迷你像素坦克演示，用开炮按钮发射炮弹，可用暂停按钮停住"
       ></canvas>
     </div>
 
     <div class="lcd-controls">
-      <button type="button" class="lcd-fire-btn" id="tank-fire-btn">▶ 点我开炮</button>
+      <div class="lcd-btn-group">
+        <button type="button" class="lcd-fire-btn" id="tank-fire-btn">▶ 点我开炮</button>
+        <button type="button" class="lcd-pause-btn" id="tank-pause-btn" aria-pressed="false">
+          <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
+            <rect class="ico-pause" x="2" y="1.5" width="3" height="9" rx="0.8" />
+            <rect class="ico-pause" x="7" y="1.5" width="3" height="9" rx="0.8" />
+            <path class="ico-play" d="M3 1.5 10 6 3 10.5Z" />
+          </svg>
+          <span id="tank-pause-label">暂停</span>
+        </button>
+      </div>
       <span class="lcd-hint">完整版支持 WASD 键盘 + 手机虚拟摇杆</span>
     </div>
+
+    <p class="artifact-caption">{work.tagline}</p>
   </div>
 
   <div class="artifact-foot">
@@ -51,6 +63,7 @@ const work = CORE_WORKS.find((w) => w.id === 'steel-dawn')!;
         进入完整战场
       </a>
     </div>
+    <span class="plain-meta host-note">自建主机 · HTTP</span>
   </div>
 </article>
 
@@ -58,6 +71,8 @@ const work = CORE_WORKS.find((w) => w.id === 'steel-dawn')!;
   const canvas = document.getElementById('tank-canvas') as HTMLCanvasElement | null;
   const scoreEl = document.getElementById('tank-score');
   const fireBtn = document.getElementById('tank-fire-btn');
+  const pauseBtn = document.getElementById('tank-pause-btn');
+  const pauseLabel = document.getElementById('tank-pause-label');
 
   if (canvas) {
     const ctx = canvas.getContext('2d');
@@ -71,6 +86,9 @@ const work = CORE_WORKS.find((w) => w.id === 'steel-dawn')!;
     let tankY = 48;
     let tankDir = 1;
     let rafId = 0;
+    let paused = false;
+    let onScreen = true;
+    let clearing = false;
 
     interface Brick { x: number; y: number; alive: boolean }
     interface Shell { x: number; y: number }
@@ -125,15 +143,29 @@ const work = CORE_WORKS.find((w) => w.id === 'steel-dawn')!;
       }
     }
 
+    // 清场要有个交代：HUD 报通关，停一拍再铺新砖
+    function checkClear(): void {
+      if (clearing || bricks.some((b) => b.alive)) return;
+      clearing = true;
+      if (scoreEl) scoreEl.textContent = 'CLEAR! · 再来一轮';
+      window.setTimeout(() => {
+        resetBricks();
+        clearing = false;
+        updateScore();
+        draw();
+      }, 600);
+    }
+
     function fire(): void {
+      if (paused || clearing) return;
       if (reduced) {
         const target = bricks.find((b) => b.alive);
         if (target) {
           target.alive = false;
           score += 10;
         }
-        if (bricks.every((b) => !b.alive)) resetBricks();
         updateScore();
+        checkClear();
         draw();
         return;
       }
@@ -166,9 +198,7 @@ const work = CORE_WORKS.find((w) => w.id === 'steel-dawn')!;
           }
         }
 
-        if (bricks.every((b) => !b.alive)) {
-          resetBricks();
-        }
+        checkClear();
         draw();
       }
       rafId = window.requestAnimationFrame(step);
@@ -186,15 +216,38 @@ const work = CORE_WORKS.find((w) => w.id === 'steel-dawn')!;
       }
     }
 
+    // 循环只在「没暂停、卡片在屏内」时跑
+    function sync(): void {
+      if (reduced || paused || !onScreen) stopLoop();
+      else startLoop();
+    }
+
     resetBricks();
     draw();
-    if (!reduced) {
-      startLoop();
+
+    if (reduced) {
+      // 静态降级下没有循环可停，暂停按钮没有意义
+      if (pauseBtn) pauseBtn.hidden = true;
+    } else {
+      sync();
       window.addEventListener('pagehide', stopLoop);
       window.addEventListener('pageshow', (event) => {
-        if (event.persisted) startLoop();
+        if (event.persisted) sync();
       });
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(([entry]) => {
+          onScreen = entry.isIntersecting;
+          sync();
+        }).observe(canvas);
+      }
     }
+
+    pauseBtn?.addEventListener('click', () => {
+      paused = !paused;
+      pauseBtn.setAttribute('aria-pressed', String(paused));
+      if (pauseLabel) pauseLabel.textContent = paused ? '继续' : '暂停';
+      sync();
+    });
 
     canvas.addEventListener('click', fire);
     fireBtn?.addEventListener('click', fire);

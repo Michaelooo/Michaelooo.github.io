@@ -1,12 +1,16 @@
 ---
+import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { PROFILE } from '../data/works';
+
+const archiveCount = (await getCollection('archive')).length;
 ---
 
 <BaseLayout
   title={`404 — ${PROFILE.name}`}
   description="这一页不在桌面上。"
   activeNav="desk"
+  archiveCount={archiveCount}
 >
   <section class="article-sheet" style="text-align:center;max-width:560px;margin-top:24px">
     <p style="font-family:var(--font-mono);font-size:0.85rem;color:var(--ink-muted);margin:0 0 8px">
@@ -18,7 +22,7 @@ import { PROFILE } from '../data/works';
     </p>
     <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap">
       <a class="dock-item" href="/" style="background:var(--ink);color:#fff">回到作品桌面</a>
-      <a class="dock-item" href="/archive/" style="border:1px solid var(--line-strong)">翻阅 52 篇归档</a>
+      <a class="dock-item" href="/archive/" style="border:1px solid var(--line-strong)">翻阅 {archiveCount} 篇归档</a>
       <button type="button" class="dock-item" data-open-palette style="border:1px solid var(--line-strong)">
         站内搜索
       </button>

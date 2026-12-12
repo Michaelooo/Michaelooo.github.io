@@ -25,13 +25,13 @@ const work = CORE_WORKS.find((w) => w.id === 'chrome-side-tabs')!;
       </button>
     </div>
 
-    <p class="artifact-desc">{work.tagline}</p>
+    <p class="card-category">{work.category}<span class="demo-tag">示意数据</span></p>
 
-    <div class="sift-status-strip" id="sift-status">
-      当前 41 个标签 · 点击右上角看看哪些在摸鱼、哪些最吃内存
+    <div class="sift-status-strip">
+      <span id="sift-status" aria-live="polite">当前 41 个标签 · 点击右上角看看哪些在摸鱼、哪些最吃内存</span>
     </div>
 
-    <div class="sift-stack" id="sift-stack" data-grouped="false" aria-live="polite">
+    <div class="sift-stack" id="sift-stack" data-grouped="false">
       {SIFT_DEMO_TABS.map((t, i) => (
         <div
           class="sift-tab"
@@ -45,12 +45,14 @@ const work = CORE_WORKS.find((w) => w.id === 'chrome-side-tabs')!;
         </div>
       ))}
     </div>
+
+    <p class="artifact-caption">{work.tagline}</p>
   </div>
 
   <div class="artifact-foot">
     <div class="artifact-links">
       <a class="link-primary" href={work.primaryHref} target="_blank" rel="noopener noreferrer">
-        介绍页
+        打开介绍页
       </a>
       {work.repoHref && (
         <a class="link-subtle" href={work.repoHref} target="_blank" rel="noopener noreferrer">
@@ -72,7 +74,7 @@ const work = CORE_WORKS.find((w) => w.id === 'chrome-side-tabs')!;
     const next = siftStack.dataset.grouped !== 'true';
     siftStack.dataset.grouped = String(next);
     siftBtn.setAttribute('aria-pressed', String(next));
-    siftBtn.textContent = next ? '恢复散乱' : '一键判断';
+    siftBtn.textContent = next ? '还原' : '一键判断';
     if (siftStatus) {
       siftStatus.textContent = next
         ? '已归类：保留 3 个工作页 · 揪出 2 个摸鱼页 · 建议释放 680MB 沉睡标签'

@@ -9,6 +9,8 @@ export interface CoreWork {
   secondaryHref?: string;
   secondaryLabel?: string;
   keywords: string[];
+  /** 首页卡头标「先玩这个」，用来打破六张卡的等权 */
+  lead?: boolean;
 }
 
 export interface LabItem {
@@ -41,7 +43,8 @@ export const CORE_WORKS: CoreWork[] = [
     secondaryHref: 'http://39.107.251.207/laugh/report',
     secondaryLabel: '专题报告',
     repoHref: 'https://github.com/Michaelooo/funny-datasets',
-    keywords: ['laugh', 'fm', 'radio', 'joke', 'funny-datasets', 'dataset', 'corpus', 'meme', '冷笑话', '电台', '语料', '数据集'],
+    keywords: ['laugh', 'fm', 'radio', 'joke', 'funny-datasets', 'dataset', 'corpus', 'meme', '冷笑话', '电台', '语料', '数据集', '段子', '幽默', '评测'],
+    lead: true,
   },
   {
     id: 'llm-usage',
@@ -51,7 +54,7 @@ export const CORE_WORKS: CoreWork[] = [
     tagline: '终端一行盯紧 5 家大模型额度、工作日进度与本地 Token 消耗趋势，纯本地运行、凭据零上传。',
     primaryHref: 'https://michaelooo.github.io/llm-usage/',
     repoHref: 'https://github.com/Michaelooo/llm-usage',
-    keywords: ['cli', 'tui', 'llm', 'claude', 'codex', 'kimi', 'glm', 'grok', 'quota'],
+    keywords: ['cli', 'tui', 'llm', 'claude', 'codex', 'kimi', 'glm', 'grok', 'quota', '额度', '配额', 'token', '用量'],
   },
   {
     id: 'chrome-rss',
@@ -61,7 +64,7 @@ export const CORE_WORKS: CoreWork[] = [
     tagline: '灵感来自 Feedbro 的现代三栏 RSS 阅读器，内置 AI 摘要、双语对照翻译、每日简报与多服务商容错测速。',
     primaryHref: 'https://michaelooo.github.io/chrome-rss/',
     repoHref: 'https://github.com/Michaelooo/chrome-rss',
-    keywords: ['chrome', 'rss', 'extension', 'mv3', 'feed', 'ai', '阅读器', '摘要'],
+    keywords: ['chrome', 'rss', 'extension', 'mv3', 'feed', 'ai', '阅读器', '摘要', 'feedbro', '翻译', '双语', '简报', '订阅'],
   },
   {
     id: 'chrome-side-tabs',
@@ -71,7 +74,7 @@ export const CORE_WORKS: CoreWork[] = [
     tagline: '不替你排标签，替你判断标签：揪出摸鱼和吃内存页，整理结果直写 Chrome 原生标签组。',
     primaryHref: 'https://michaelooo.github.io/chrome-side-tabs/',
     repoHref: 'https://github.com/Michaelooo/chrome-side-tabs',
-    keywords: ['sift', 'tabs', 'chrome', 'side panel', 'ai', '标签', '分组', '摸鱼'],
+    keywords: ['sift', 'tabs', 'chrome', 'side panel', 'ai', '标签', '分组', '摸鱼', '内存', '侧边栏', 'tab'],
   },
   {
     id: 'cc-notify',
@@ -81,7 +84,7 @@ export const CORE_WORKS: CoreWork[] = [
     tagline: 'AI 写代码需要你拍板时推到手机；过三道在场关卡——盯着屏幕时安静，离开工位才响。',
     primaryHref: 'https://michaelooo.github.io/cc-notify/',
     repoHref: 'https://github.com/Michaelooo/cc-notify',
-    keywords: ['notify', 'bark', 'claude code', 'codex', 'cursor', 'opencode', '通知', '提醒'],
+    keywords: ['notify', 'bark', 'claude code', 'codex', 'cursor', 'opencode', '通知', '提醒', '推送', '手机', '防打扰', '离开'],
   },
   {
     id: 'steel-dawn',
@@ -90,7 +93,7 @@ export const CORE_WORKS: CoreWork[] = [
     category: '互动游戏 · 纯前端',
     tagline: '打开即玩的 HTML5 Canvas 经典坦克大战，桌面键盘与手机触控双适配，随时轰两炮解压。',
     primaryHref: 'http://39.107.251.207:3000/steel-dawn/',
-    keywords: ['game', 'canvas', 'tank', 'steel dawn', '坦克大战', '小游戏'],
+    keywords: ['game', 'canvas', 'tank', 'steel dawn', '坦克大战', '小游戏', '坦克', '解压', 'html5'],
   },
 ];
 
@@ -135,7 +138,7 @@ export const LLM_PROVIDERS = [
     resetHint: '1h 42m 后回满',
     delta: '+4.2%',
     detail: 'config.yaml 热重载就绪 · 本地 Token 统计',
-    tone: '#1F8A5B',
+    tone: '#146340',
   },
   {
     id: 'codex',
@@ -168,7 +171,7 @@ export const LLM_PROVIDERS = [
     resetHint: '本地 Cookie 脱敏',
     delta: '+2.5%',
     detail: '仅本机直查接口 · 绝不上传云端',
-    tone: '#C97A10',
+    tone: '#8A5200',
   },
   {
     id: 'grok',
@@ -198,25 +201,11 @@ export const LAUGH_FM_JOKES = [
   { freq: 'FM 109.1', text: '刚把 41 个浏览器标签全关了，脑子一瞬间轻了二两，下一秒又打开了 12 个。' },
 ] as const;
 
-export const FUNNY_DATASET_TABS = [
-  {
-    id: 'joke-corpus',
-    label: 'Joke Corpus',
-    count: '4,409 条',
-    summary: '中文冷笑话与抽象段子主语料，驱动电台每日十条评测与专题报告。',
-  },
-  {
-    id: 'meme-daily',
-    label: 'Meme Daily',
-    count: '326 条',
-    summary: '图文一体中文梗图归档，探索幽默内容的多模态评测场景。',
-  },
-  {
-    id: 'weibo-samples',
-    label: 'Weibo Samples',
-    count: '459 条',
-    summary: '分批去重采样的中文幽默短帖，兼容电台批次导入协议。',
-  },
+// 语料分卷在卡片上只作为一行静态说明，不占交互
+export const FUNNY_DATASET_VOLUMES = [
+  { short: '主语料', count: '4,409' },
+  { short: '梗图', count: '326' },
+  { short: '微博采样', count: '459' },
 ] as const;
 
 export const CHROME_RSS_MODES = [
@@ -232,7 +221,7 @@ export const CHROME_RSS_MODES = [
     label: 'AI 摘要',
     headline: '核心洞察：好工具要“零延迟、不抢戏”',
     body: '① 本地存储消除加载等待；② 三栏 + 快捷键把阅读变肌肉记忆；③ 主备多服务商容错测速，超时限流自动无缝切换。',
-    meta: '质量评级 A · 省时 6 分钟 · 多服务商基准测速',
+    meta: 'AI 摘要示例 · 3 条要点 · 多服务商基准测速',
   },
   {
     id: 'bilingual',

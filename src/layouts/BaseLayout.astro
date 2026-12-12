@@ -11,12 +11,14 @@ interface Props {
   title?: string;
   description?: string;
   activeNav: 'desk' | 'archive';
+  archiveCount: number;
 }
 
 const {
   title = `${PROFILE.name} — 个人主页`,
   description = PROFILE.tagline,
   activeNav,
+  archiveCount,
 } = Astro.props;
 
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site || 'https://michaelooo.github.io');
@@ -68,6 +70,7 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site || 'https://michaelo
               <path d="m20 20-3.5-3.5" />
             </svg>
             <span class="top-cmd-label">搜索作品与归档</span>
+            <kbd class="kbd-cap" aria-hidden="true">⌘K</kbd>
           </button>
         </div>
       </header>
@@ -79,15 +82,14 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site || 'https://michaelo
       <footer class="site-footer">
         <span>{PROFILE.name} · {PROFILE.siteLabel}</span>
         <div class="footer-links">
-          <a href="/archive/">旧文归档 (52)</a>
           <a href="/rss.xml">RSS</a>
           <a href={PROFILE.githubUrl} target="_blank" rel="noopener noreferrer">GitHub</a>
         </div>
       </footer>
     </div>
 
-    <FloatingDock activeNav={activeNav} />
-    <CommandPalette />
+    <FloatingDock activeNav={activeNav} archiveCount={archiveCount} />
+    <CommandPalette archiveCount={archiveCount} />
     <div id="desk-toast" class="desk-toast" role="status" aria-live="polite" data-visible="false"></div>
 
     <script>

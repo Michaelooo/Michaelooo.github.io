@@ -201,6 +201,29 @@ button {
   transform: scale(0.98);
 }
 
+/* 外链标记：一支统一的箭头描边，颜色跟着链接走 */
+.link-primary[target="_blank"]::after,
+.link-subtle[target="_blank"]::after,
+.dock-item[target="_blank"]::after,
+.footer-links a[target="_blank"]::after,
+.lab-item[target="_blank"] .lab-name::after {
+  content: "";
+  display: inline-block;
+  flex: none;
+  width: 0.78em;
+  height: 0.78em;
+  background-color: currentColor;
+  opacity: 0.55;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3.5 8.5 8.5 3.5M4.5 3.5h4v4' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3.5 8.5 8.5 3.5M4.5 3.5h4v4' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+}
+
 /* Site Footer */
 .site-footer {
   margin-top: clamp(44px, 6vw, 72px);
@@ -240,6 +263,16 @@ button {
   transform: translateX(-50%);
   z-index: 60;
   max-width: calc(100vw - 24px);
+  transition: opacity 0.2s ease, transform 0.26s var(--ease-spring), visibility 0s linear 0s;
+}
+
+/* hero 还在视口里时收起：固定浮层在首屏会盖住第一排卡片 */
+.dock-wrap[data-hidden="true"] {
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 12px);
+  pointer-events: none;
+  transition: opacity 0.16s ease, transform 0.16s ease, visibility 0s linear 0.16s;
 }
 
 .dock {
@@ -300,7 +333,8 @@ button {
 
 @media (max-width: 639px) {
   .identity-handle,
-  .top-cmd-label {
+  .top-cmd-label,
+  .top-cmd-btn .kbd-cap {
     display: none;
   }
 
@@ -525,6 +559,21 @@ dialog.cmd-dialog[open]:not([data-closing])::backdrop {
   color: var(--ink-muted);
 }
 
+.cmd-retry {
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-warm);
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.cmd-retry:hover {
+  background: var(--surface-subtle);
+}
+
 .cmd-foot {
   display: flex;
   align-items: center;
@@ -571,7 +620,8 @@ dialog.cmd-dialog[open]:not([data-closing])::backdrop {
 @media (prefers-reduced-motion: reduce) {
   .skip-link,
   .desk-toast,
-  .dock-item {
+  .dock-item,
+  .dock-wrap {
     transition: none;
   }
 }

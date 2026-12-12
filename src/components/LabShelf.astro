@@ -1,11 +1,5 @@
 ---
 import { LAB_ITEMS } from '../data/works';
-
-interface Props {
-  archiveCount: number;
-}
-
-const { archiveCount } = Astro.props;
 ---
 
 <section id="lab" class="shelf-section">
@@ -26,12 +20,4 @@ const { archiveCount } = Astro.props;
       </a>
     ))}
   </div>
-
-  <a class="archive-bookmark" href="/archive/">
-    <div>
-      <div class="archive-bm-title">历史博客归档 · {archiveCount} 篇笔记（2016–2023）</div>
-      <p class="archive-bm-sub">早年的前端、Node、Go、Mac 折腾与排查记录都收在这里，按年份排好，支持即时搜索。</p>
-    </div>
-    <span class="archive-bm-cta">翻阅归档</span>
-  </a>
 </section>

@@ -7,7 +7,7 @@
   --surface-warm: #faf8f3;
   --surface-subtle: #f2efe8;
 
-  /* Ink Hierarchy (WCAG AAA/AA Verified >= 4.5:1 on #F5F3EE) */
+  /* Ink Hierarchy (text tokens only: >= 4.5:1 on #F5F3EE). Pigments below are fills; use the -ink variants for text */
   --ink: #181715;
   --ink-secondary: #56524a;
   --ink-muted: #68635b;
@@ -37,6 +37,10 @@
   --pigment-lcd: #dce3d2;
   --pigment-lcd-bezel: #c3ccb7;
   --pigment-lcd-ink: #22301c;
+
+  /* Text-grade pigments: the fills above fall below 4.5:1 on paper surfaces */
+  --pigment-green-ink: #146340;
+  --pigment-red-ink: #a93216;
 
   /* Typography */
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;

@@ -6,12 +6,21 @@
 
 .hero-title {
   margin: 0;
-  font-size: clamp(1.95rem, 3.6vw, 2.85rem);
+  font-size: clamp(1.75rem, 2.6vw, 2rem);
   font-weight: 780;
   letter-spacing: -0.035em;
   line-height: 1.15;
   color: var(--ink);
   text-wrap: balance;
+}
+
+.hero-lead {
+  margin: 10px 0 0;
+  max-width: 46em;
+  font-size: 1.02rem;
+  line-height: 1.55;
+  color: var(--ink);
+  text-wrap: pretty;
 }
 
 .hero-meta {
@@ -25,17 +34,11 @@
 }
 
 .hero-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  text-wrap: balance;
 }
 
-.status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--pigment-green);
-  box-shadow: 0 0 0 3px rgba(31, 138, 91, 0.16);
+.noscript-note {
+  margin: 0 0 14px;
 }
 
 /* ====== SYMMETRICAL 2-COLUMN × 3-ROW PHYSICAL DESK GRID ====== */
@@ -83,6 +86,13 @@
   .desk-grid > *:nth-child(4) { animation-delay: 0.12s; }
   .desk-grid > *:nth-child(5) { animation-delay: 0.16s; }
   .desk-grid > *:nth-child(6) { animation-delay: 0.2s; }
+  .desk-grid > *:nth-child(7) { animation-delay: 0.24s; }
+}
+
+/* 命令面板跳到卡片：高亮一圈说明落点 */
+.artifact[data-flash="true"] {
+  border-color: var(--pigment-blue);
+  box-shadow: 0 0 0 3px var(--pigment-blue), var(--shadow-artifact-hover), var(--highlight-top);
 }
 
 @keyframes desk-rise {
@@ -163,6 +173,19 @@
   flex-wrap: wrap;
 }
 
+.card-flag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 0.69rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
 .card-display-title {
   margin: 0;
   font-size: 1.38rem;
@@ -187,6 +210,25 @@
   font-size: 0.875rem;
   color: var(--ink-secondary);
   line-height: 1.55;
+}
+
+/* 标题下只放一行品类，完整说明退到演示下面当图注：先玩，再读 */
+.card-category {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.artifact-caption {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+  text-wrap: pretty;
 }
 
 .artifact-foot {
@@ -217,19 +259,25 @@
   font-size: 0.84rem;
   font-weight: 650;
   text-decoration: none;
-  transition: color 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease;
 }
 
+/* 主行动是全卡最该被点的东西，做成实心按钮；次级链接保持文字链 */
 .link-primary {
-  color: var(--ink);
-  text-decoration: underline;
-  text-decoration-color: rgba(24, 22, 18, 0.24);
-  text-underline-offset: 4px;
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #ffffff;
 }
 
 .link-primary:hover {
-  color: var(--pigment-blue);
-  text-decoration-color: var(--pigment-blue);
+  background: var(--pigment-blue);
+  color: #ffffff;
+}
+
+.link-primary::after {
+  opacity: 0.8;
 }
 
 .link-subtle {
@@ -249,6 +297,26 @@
   color: var(--ink-muted);
 }
 
+.host-note {
+  flex: none;
+}
+
+/* 卡片里的演示数字不是真实统计，标出来 */
+.demo-tag {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--surface-subtle);
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
 .win-spacer {
   width: 42px;
 }
@@ -265,6 +333,17 @@
   flex-direction: column;
   gap: 13px;
   flex: 1;
+}
+
+.radio-demo,
+.radio-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.radio-aside {
+  margin-top: auto;
 }
 
 .radio-grille {
@@ -319,7 +398,6 @@
   padding: 14px 16px;
   border-radius: 13px;
   background: rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(124, 79, 13, 0.13);
   font-size: 0.95rem;
   line-height: 1.6;
   color: #261e12;
@@ -360,60 +438,37 @@
   transform: translateY(1px);
 }
 
-.corpus-strip {
-  margin-top: auto;
+.corpus-box {
   padding-top: 12px;
   border-top: 1px dashed rgba(124, 79, 13, 0.2);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
 }
 
-.corpus-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 7px;
-}
-
-.corpus-tab {
-  min-height: 40px;
-  padding: 6px 9px;
-  border-radius: 10px;
-  border: 1px solid rgba(124, 79, 13, 0.16);
-  background: rgba(255, 255, 255, 0.72);
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
-}
-
-.corpus-tab[aria-selected="true"] {
-  background: #ffffff;
-  border-color: rgba(124, 79, 13, 0.48);
-  box-shadow: 0 2px 6px rgba(124, 79, 13, 0.08);
-}
-
-.corpus-tab-name {
-  display: block;
-  font-size: 0.74rem;
+.corpus-head {
+  margin: 0 0 6px;
+  font-size: 0.78rem;
   font-weight: 700;
-  color: var(--ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.corpus-tab-num {
-  display: block;
-  font-family: var(--font-mono);
-  font-size: 0.69rem;
   color: var(--pigment-bronze);
 }
 
-.corpus-note {
+.corpus-list {
+  list-style: none;
   margin: 0;
-  font-size: 0.8rem;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 0.78rem;
   color: var(--ink-secondary);
-  line-height: 1.45;
+}
+
+.corpus-list li {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.corpus-count {
+  font-family: var(--font-mono);
+  color: var(--ink-muted);
 }
 
 .radio-card .artifact-foot {
@@ -514,7 +569,7 @@
   color: var(--ink);
 }
 
-.provider-tab[aria-selected="true"] {
+.provider-tab[aria-pressed="true"] {
   background: var(--ink);
   color: #ffffff;
   border-color: var(--ink);
@@ -523,9 +578,7 @@
 .provider-panel {
   padding: 14px 15px;
   border-radius: var(--radius-inner);
-  border: 1px solid var(--line);
-  background: #ffffff;
-  box-shadow: inset 0 1px 3px rgba(24, 22, 18, 0.03);
+  background: var(--surface-warm);
   margin-top: auto;
 }
 
@@ -650,7 +703,7 @@
   transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.seg-btn[aria-selected="true"] {
+.seg-btn[aria-pressed="true"] {
   background: #ffffff;
   color: var(--ink);
   box-shadow: 0 1px 3px rgba(24, 22, 18, 0.1);
@@ -662,7 +715,6 @@
   gap: 14px;
   padding: 14px;
   border-radius: var(--radius-inner);
-  border: 1px solid var(--line);
   background: var(--surface-warm);
   flex: 1;
 }
@@ -725,6 +777,7 @@
   font-size: 0.94rem;
   font-weight: 720;
   line-height: 1.38;
+  text-wrap: balance;
 }
 
 .rss-article-body {
@@ -732,6 +785,7 @@
   font-size: 0.83rem;
   color: var(--ink-secondary);
   line-height: 1.58;
+  text-wrap: pretty;
 }
 
 .rss-article-meta {
@@ -804,6 +858,14 @@
   font-weight: 560;
 }
 
+/* 窄屏允许标题换行：关键数字（680MB）被省略号切掉就失去意义 */
+@media (max-width: 520px) {
+  .sift-tab-title {
+    white-space: normal;
+    overflow: visible;
+  }
+}
+
 .sift-tab-tag {
   font-family: var(--font-mono);
   font-size: 0.69rem;
@@ -824,7 +886,7 @@
 }
 .sift-stack[data-grouped="true"] .sift-tab[data-group="keep"] .sift-tab-tag {
   background: rgba(31, 138, 91, 0.16);
-  color: #146340;
+  color: var(--pigment-green-ink);
 }
 
 .sift-stack[data-grouped="true"] .sift-tab[data-group="slack"] {
@@ -843,7 +905,7 @@
 }
 .sift-stack[data-grouped="true"] .sift-tab[data-group="heavy"] .sift-tab-tag {
   background: rgba(217, 72, 38, 0.16);
-  color: #a93216;
+  color: var(--pigment-red-ink);
 }
 
 /* ====== CARD 5: CC-NOTIFY (3-GATE PIPELINE + BARK BANNER) ====== */
@@ -934,30 +996,29 @@
   font-family: var(--font-mono);
   font-size: 0.74rem;
   font-weight: 650;
-  color: var(--pigment-green);
+  color: var(--pigment-green-ink);
 }
 
 .notify-gates[data-mode="away"] .gate-val {
-  color: var(--pigment-red);
+  color: var(--pigment-red-ink);
 }
 
 .notify-banner {
   margin-top: auto;
   padding: 13px 14px;
   border-radius: 12px;
-  border: 1px solid var(--line);
   background: var(--surface-subtle);
   font-size: 0.82rem;
   line-height: 1.5;
   display: flex;
   flex-direction: column;
   gap: 3px;
-  transition: border-color 0.2s ease, background-color 0.2s ease;
+  transition: box-shadow 0.2s ease, background-color 0.2s ease;
 }
 
 .notify-banner[data-mode="away"] {
   background: #fff5f1;
-  border-color: rgba(217, 72, 38, 0.34);
+  box-shadow: inset 0 0 0 1px rgba(217, 72, 38, 0.34);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1019,7 +1080,8 @@
 .lcd-canvas {
   display: block;
   width: 100%;
-  height: 112px;
+  height: auto;
+  aspect-ratio: 440 / 112;
   border-radius: 6px;
   cursor: crosshair;
   image-rendering: pixelated;
@@ -1032,6 +1094,12 @@
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+.lcd-btn-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .lcd-fire-btn {
@@ -1050,6 +1118,43 @@
 
 .lcd-fire-btn:active {
   transform: translateY(1px);
+}
+
+.lcd-pause-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(34, 48, 28, 0.28);
+  background: transparent;
+  color: var(--pigment-lcd-ink);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lcd-pause-btn[aria-pressed="true"] {
+  background: var(--pigment-lcd-ink);
+  color: var(--pigment-lcd);
+}
+
+.lcd-pause-btn[hidden] {
+  display: none;
+}
+
+.lcd-pause-btn .ico-play {
+  display: none;
+}
+
+.lcd-pause-btn[aria-pressed="true"] .ico-pause {
+  display: none;
+}
+
+.lcd-pause-btn[aria-pressed="true"] .ico-play {
+  display: inline;
 }
 
 .lcd-hint {
@@ -1178,6 +1283,60 @@
   white-space: nowrap;
 }
 
+/* 归档书签是网格里的一个格子（补上主推卡跨列后空出的位置），内容垂直居中 */
+.desk-grid > .archive-bookmark {
+  align-content: center;
+}
+
+/* 主推卡跨两列：演示在左，语料和说明在右；单列断点下自动回退 */
+@media (min-width: 861px) {
+  .desk-grid > .radio-card {
+    grid-column: 1 / -1;
+  }
+
+  .radio-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    column-gap: 32px;
+    align-items: start;
+  }
+
+  .radio-inner > .card-lockup-row,
+  .radio-inner > .card-category {
+    grid-column: 1 / -1;
+  }
+
+  .radio-aside {
+    margin-top: 0;
+    align-self: stretch;
+  }
+
+  .radio-card .card-display-title {
+    font-size: 1.7rem;
+  }
+
+  .radio-card .card-flag {
+    font-size: 0.78rem;
+    padding: 3px 10px;
+  }
+
+  .radio-bubble {
+    font-size: 1.12rem;
+    min-height: 104px;
+  }
+
+  .radio-aside .corpus-list {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .radio-aside .corpus-list li {
+    justify-content: space-between;
+    padding: 6px 0;
+    border-bottom: 1px dashed rgba(124, 79, 13, 0.18);
+  }
+}
+
 @media (pointer: coarse) {
   .link-primary,
   .link-subtle,
@@ -1185,9 +1344,9 @@
   .copy-cmd-btn,
   .seg-btn,
   .sift-btn,
-  .corpus-tab,
   .radio-btn,
-  .lcd-fire-btn {
+  .lcd-fire-btn,
+  .lcd-pause-btn {
     min-height: 44px;
   }
 

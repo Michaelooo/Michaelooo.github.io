@@ -23,6 +23,7 @@ export const GET: APIRoute = async () => {
   );
 
   const items: SearchItem[] = [
+    // 作品条目回到首页卡片（定位是「作品在首页就能动手试」），外链在卡片里
     ...CORE_WORKS.map((w) => {
       const subtitle = w.category;
       const keywords = compactKeywords(w.name, subtitle, w.keywords);
@@ -31,8 +32,7 @@ export const GET: APIRoute = async () => {
         title: w.name,
         subtitle,
         ...(keywords ? { keywords } : {}),
-        href: w.primaryHref,
-        external: true,
+        href: `/#${w.id}`,
       };
     }),
     {
