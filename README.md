@@ -1,6 +1,6 @@
 # michaelooo.github.io
 
-Michael Cheng 的个人作品主页，基于 [Astro 5](https://astro.build/) 静态构建，零前端框架运行时，搭配 52 篇历史博客归档（2016–2023）。
+Michael Cheng 的个人作品主页，基于 [Astro 5](https://astro.build/) 静态构建，零前端框架运行时，搭配 54 篇技术博客归档（2016–2026）。
 
 - 线上地址：[https://michaelooo.github.io](https://michaelooo.github.io)
 

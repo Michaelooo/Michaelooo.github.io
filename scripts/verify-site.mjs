@@ -106,7 +106,7 @@ export function runSiteVerification(rootDir) {
   const distDir = path.join(rootDir, 'dist');
   const failures = [];
 
-  // 1. Required build artifacts & exact 52 archive post pages
+  // 1. Required build artifacts & exact 54 archive post pages
   const required = ['index.html', '404.html', 'rss.xml', 'search-index.json', path.join('archive', 'index.html')];
   for (const rel of required) {
     if (!fs.existsSync(path.join(distDir, rel))) {
@@ -120,8 +120,8 @@ export function runSiteVerification(rootDir) {
         .readdirSync(archiveDir, { withFileTypes: true })
         .filter((d) => d.isDirectory() && fs.existsSync(path.join(archiveDir, d.name, 'index.html')))
     : [];
-  if (postDirs.length !== 52) {
-    failures.push(`Expected exactly 52 archive post pages, found ${postDirs.length}`);
+  if (postDirs.length !== 54) {
+    failures.push(`Expected exactly 54 archive post pages, found ${postDirs.length}`);
   }
 
   // 2. Homepage HTTP links preserved (never upgraded to HTTPS)
@@ -188,7 +188,7 @@ if (isMain) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const report = runSiteVerification(root);
   console.log(
-    `Verify: archive=${report.archiveCount}/52, homepageJsGzip=${report.homepageJsGzipBytes}B (<15360B), searchIndexGzip=${report.searchIndexGzipBytes}B (<4096B)`,
+    `Verify: archive=${report.archiveCount}/54, homepageJsGzip=${report.homepageJsGzipBytes}B (<15360B), searchIndexGzip=${report.searchIndexGzipBytes}B (<4096B)`,
   );
   if (!report.ok) {
     for (const f of report.failures) console.error(`FAIL: ${f}`);
