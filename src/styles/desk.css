@@ -43,7 +43,7 @@
   margin: 0 0 14px;
 }
 
-/* ====== RESPONSIVE PHYSICAL DESK GRID (1 → 2 → 3 → 4 COLUMNS, NO FULL-ROW SPAN) ====== */
+/* ====== RESPONSIVE PHYSICAL DESK GRID (1 → 2 → 3 COLUMNS MAX, NO FULL-ROW SPAN) ====== */
 .desk-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -77,22 +77,15 @@
   }
 }
 
-@media (min-width: 1860px) {
-  .desk-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 18px;
-  }
-}
-
-@media (min-width: 2160px) {
-  .desk-grid {
-    gap: 22px;
-  }
-}
-
-@media (min-width: 2560px) {
+@media (min-width: 1800px) {
   .desk-grid {
     gap: 24px;
+  }
+}
+
+@media (min-width: 2200px) {
+  .desk-grid {
+    gap: 28px;
   }
 }
 
@@ -1671,12 +1664,12 @@
   white-space: nowrap;
 }
 
-/* 归档书签作为网格最后一格补齐满行（2列=4×2，4列=2×4）；仅 3 列时占 2 格补齐第 3 行，无独占整行 */
+/* 归档书签补齐最后一行（2列占1格满4×2；3列大屏占2格补齐第3行，无独占整行） */
 .desk-grid > .archive-bookmark {
   align-content: center;
 }
 
-@media (min-width: 1360px) and (max-width: 1859px) {
+@media (min-width: 1360px) {
   .desk-grid > .archive-bookmark {
     grid-column: span 2;
   }
