@@ -16,16 +16,14 @@ const archiveCount = archivePosts.length;
 ---
 
 <BaseLayout activeNav="desk" archiveCount={archiveCount}>
+  <Hero />
+
   <noscript>
     <p class="plain-meta noscript-note">演示需要 JavaScript；每个作品仍可直接点开介绍页或 GitHub。</p>
   </noscript>
 
-  <div class="desk-stage">
-    <Hero archiveCount={archiveCount} />
+  <section class="desk-grid">
     <LaughFmWidget />
-  </div>
-
-  <section id="desk-works" class="desk-grid">
     <LlmUsageWidget />
 
     <ChromeRssWidget />

@@ -66,20 +66,29 @@ body::before {
 
 @media (min-width: 1360px) {
   .page-shell[data-layout="desk"] {
-    --container-desk: 1620px;
+    --container-desk: 1580px;
+    --gutter: clamp(28px, 3vw, 48px);
   }
 }
 
-@media (min-width: 1800px) {
+@media (min-width: 1860px) {
   .page-shell[data-layout="desk"] {
-    --container-desk: 1840px;
+    --container-desk: 1920px;
+    --gutter: 36px;
   }
 }
 
-@media (min-width: 2200px) {
+@media (min-width: 2160px) {
   .page-shell[data-layout="desk"] {
-    --container-desk: 2060px;
-    --gutter: clamp(56px, 3.5vw, 80px);
+    --container-desk: 2240px;
+    --gutter: 56px;
+  }
+}
+
+@media (min-width: 2560px) {
+  .page-shell[data-layout="desk"] {
+    --container-desk: 2400px;
+    --gutter: 64px;
   }
 }
 

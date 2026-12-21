@@ -89,7 +89,7 @@ export const CORE_WORKS: CoreWork[] = [
   {
     id: 'claude-certifications',
     name: 'Claude 认证答题卡',
-    subtitle: 'awesome-claude-certifications · 151 题',
+    subtitle: 'awesome-claude-certifications',
     category: 'AI 认证 · 中文模拟题库',
     tagline: '把 151 道 Claude 认证中文模拟题做成会自己批改的答题卡：覆盖 6 项认证模考、720 分估算、答对夸夸，错题附可直接交给 Agent 的追问提示词。',
     primaryHref: 'https://michaelooo.github.io/awesome-claude-certifications/',
