@@ -1,0 +1,166 @@
+---
+import { CORE_WORKS, CLAUDE_CERT_QUESTIONS } from '../../data/works';
+
+const work = CORE_WORKS.find((w) => w.id === 'claude-certifications')!;
+const first = CLAUDE_CERT_QUESTIONS[0];
+const LETTERS = ['A', 'B', 'C', 'D'] as const;
+---
+
+<article id="claude-certifications" class="artifact exam-card">
+  <div class="exam-inner">
+    <div class="card-lockup-row">
+      <div class="card-lockup">
+        <span class="card-emblem emblem-exam" aria-hidden="true">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none">
+            <rect x="3.5" y="3" width="17" height="18" rx="2.5" stroke="#2b2b28" stroke-width="1.6" fill="#ffffff" />
+            <circle cx="8.5" cy="9" r="2.2" fill="#2b2b28" />
+            <line x1="13" y1="9" x2="17.5" y2="9" stroke="#6b6b64" stroke-width="1.6" stroke-linecap="round" />
+            <circle cx="8.5" cy="15" r="2" stroke="#6b6b64" stroke-width="1.4" />
+            <path d="M12.8 14.9 14.8 16.8 18.6 12.6" stroke="#c9281a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
+        <div>
+          <h2 class="card-display-title">{work.name}</h2>
+          <span class="card-sub-label">{work.subtitle}</span>
+        </div>
+      </div>
+
+      <button type="button" class="exam-next-btn" id="exam-next-btn">
+        <span aria-hidden="true">↻</span>
+        <span>换一题</span>
+      </button>
+    </div>
+
+    <p class="card-category">
+      {work.category}
+      <span class="demo-tag">非官方 · 模拟题，非真题</span>
+    </p>
+
+    <div class="exam-sheet" id="exam-sheet" data-graded="false">
+      <div class="exam-sheet-head">
+        <span class="exam-code" id="exam-code">{first.exam}</span>
+        <span class="exam-progress" id="exam-progress">1 / {CLAUDE_CERT_QUESTIONS.length}</span>
+      </div>
+
+      <p class="exam-stem" id="exam-stem">{first.stem}</p>
+
+      <div class="exam-options" id="exam-options" role="group" aria-label="答题卡选项">
+        {first.options.map((opt, idx) => (
+          <button
+            type="button"
+            class="exam-opt"
+            data-exam-opt={String(idx)}
+            aria-pressed="false"
+          >
+            <span class="exam-bubble" aria-hidden="true">{LETTERS[idx]}</span>
+            <span class="exam-opt-text">{opt}</span>
+            <span class="exam-mark" aria-hidden="true"></span>
+          </button>
+        ))}
+      </div>
+
+      <div class="exam-grade" id="exam-grade" data-state="idle" aria-live="polite">
+        <span class="exam-grade-stamp" id="exam-grade-stamp">2B 铅笔填涂</span>
+        <span class="exam-grade-note" id="exam-grade-note">点一个选项，红笔当场批改</span>
+      </div>
+    </div>
+
+    <p class="artifact-caption">{work.tagline}</p>
+  </div>
+
+  <div class="artifact-foot">
+    <div class="artifact-links">
+      <a class="link-primary" href={work.primaryHref} target="_blank" rel="noopener noreferrer">
+        开始模拟刷题
+      </a>
+      {work.repoHref && (
+        <a class="link-subtle" href={work.repoHref} target="_blank" rel="noopener noreferrer">
+          GitHub
+        </a>
+      )}
+    </div>
+  </div>
+</article>
+
+<script define:vars={{ questions: CLAUDE_CERT_QUESTIONS }}>
+  const LETTERS = ['A', 'B', 'C', 'D'];
+  let idx = 0;
+
+  const sheetEl = document.getElementById('exam-sheet');
+  const codeEl = document.getElementById('exam-code');
+  const progressEl = document.getElementById('exam-progress');
+  const stemEl = document.getElementById('exam-stem');
+  const optBtns = Array.from(document.querySelectorAll('[data-exam-opt]'));
+  const gradeEl = document.getElementById('exam-grade');
+  const stampEl = document.getElementById('exam-grade-stamp');
+  const noteEl = document.getElementById('exam-grade-note');
+  const nextBtn = document.getElementById('exam-next-btn');
+
+  function renderQuestion(nextIdx) {
+    idx = nextIdx % questions.length;
+    const q = questions[idx];
+    if (sheetEl) sheetEl.dataset.graded = 'false';
+    if (codeEl) codeEl.textContent = q.exam;
+    if (progressEl) progressEl.textContent = `${idx + 1} / ${questions.length}`;
+    if (stemEl) stemEl.textContent = q.stem;
+
+    optBtns.forEach((btn, i) => {
+      btn.setAttribute('aria-pressed', 'false');
+      btn.removeAttribute('data-state');
+      const text = btn.querySelector('.exam-opt-text');
+      const mark = btn.querySelector('.exam-mark');
+      if (text) text.textContent = q.options[i] ?? '';
+      if (mark) mark.textContent = '';
+    });
+
+    if (gradeEl) gradeEl.dataset.state = 'idle';
+    if (stampEl) stampEl.textContent = '2B 铅笔填涂';
+    if (noteEl) noteEl.textContent = '点一个选项，红笔当场批改';
+  }
+
+  function gradeChoice(choiceIdx) {
+    const q = questions[idx];
+    const correct = choiceIdx === q.answer;
+    if (sheetEl) sheetEl.dataset.graded = 'true';
+
+    optBtns.forEach((btn, i) => {
+      const picked = i === choiceIdx;
+      const isRight = i === q.answer;
+      btn.setAttribute('aria-pressed', picked ? 'true' : 'false');
+      const mark = btn.querySelector('.exam-mark');
+
+      if (picked && correct) {
+        btn.dataset.state = 'picked-correct';
+        if (mark) mark.textContent = '✓';
+      } else if (picked && !correct) {
+        btn.dataset.state = 'picked-wrong';
+        if (mark) mark.textContent = '✗';
+      } else if (isRight) {
+        btn.dataset.state = 'reveal-correct';
+        if (mark) mark.textContent = '✓';
+      } else {
+        btn.removeAttribute('data-state');
+        if (mark) mark.textContent = '';
+      }
+    });
+
+    if (gradeEl) gradeEl.dataset.state = correct ? 'correct' : 'wrong';
+    if (stampEl) {
+      stampEl.textContent = correct ? '✓ 红笔批改 · 对了' : `✗ 正确答案 ${LETTERS[q.answer]}`;
+    }
+    if (noteEl) {
+      noteEl.textContent = correct ? q.praise : q.reason;
+    }
+  }
+
+  optBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const optIdx = Number(btn.getAttribute('data-exam-opt'));
+      if (!Number.isNaN(optIdx)) gradeChoice(optIdx);
+    });
+  });
+
+  nextBtn?.addEventListener('click', () => {
+    renderQuestion(idx + 1);
+  });
+</script>

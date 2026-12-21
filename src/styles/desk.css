@@ -6,7 +6,7 @@
 
 .hero-title {
   margin: 0;
-  font-size: clamp(1.75rem, 2.6vw, 2rem);
+  font-size: clamp(1.75rem, 1.35rem + 1vw, 2.35rem);
   font-weight: 780;
   letter-spacing: -0.035em;
   line-height: 1.15;
@@ -32,11 +32,11 @@
   margin: 0 0 14px;
 }
 
-/* ====== SYMMETRICAL 2-COLUMN × 3-ROW PHYSICAL DESK GRID ====== */
+/* ====== RESPONSIVE PHYSICAL DESK GRID (1 → 2 → 3 COLUMNS) ====== */
 .desk-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 22px;
+  gap: 20px;
   align-items: stretch;
 }
 
@@ -44,6 +44,37 @@
   .desk-grid {
     grid-template-columns: 1fr;
     gap: 18px;
+  }
+}
+
+@media (min-width: 1080px) {
+  .desk-grid {
+    gap: 22px;
+  }
+}
+
+@media (min-width: 1360px) {
+  .desk-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+
+@media (min-width: 1520px) {
+  .desk-grid {
+    gap: 22px;
+  }
+}
+
+@media (min-width: 1800px) {
+  .desk-grid {
+    gap: 24px;
+  }
+}
+
+@media (min-width: 2200px) {
+  .desk-grid {
+    gap: 28px;
   }
 }
 
@@ -78,6 +109,7 @@
   .desk-grid > *:nth-child(5) { animation-delay: 0.16s; }
   .desk-grid > *:nth-child(6) { animation-delay: 0.2s; }
   .desk-grid > *:nth-child(7) { animation-delay: 0.24s; }
+  .desk-grid > *:nth-child(8) { animation-delay: 0.28s; }
 }
 
 /* 命令面板跳到卡片：高亮一圈说明落点 */
@@ -155,6 +187,12 @@
   background: linear-gradient(145deg, #c9d5ba 0%, #b5c4a3 100%);
   color: var(--pigment-lcd-ink);
   border: 1px solid rgba(34, 48, 28, 0.2);
+}
+
+.emblem-exam {
+  background: linear-gradient(145deg, #fafaf7 0%, #ebe9e2 100%);
+  color: var(--ink);
+  border: 1px solid rgba(24, 22, 18, 0.18);
 }
 
 .card-title-line {
@@ -574,28 +612,8 @@
 }
 
 .provider-tab {
-  padding: 0 6px;
-}
-
-/* 卡片窄的时候（平板两列、手机）字号收小，按卡片宽度判断 */
-.win-body {
-  container-type: inline-size;
-}
-
-@container (max-width: 430px) {
-  .provider-tabs {
-    gap: 5px;
-  }
-
-  .provider-tab {
-    padding: 0;
-    font-size: 0.72rem;
-  }
-}
-
-.provider-tab {
   min-height: 36px;
-  padding: 0 12px;
+  padding: 0 8px;
   border-radius: 9px;
   border: 1px solid var(--line);
   background: var(--surface-warm);
@@ -615,6 +633,22 @@
   background: var(--ink);
   color: #ffffff;
   border-color: var(--ink);
+}
+
+/* 卡片窄的时候（平板两列、宽屏三列窄态、手机）字号收小，按卡片宽度判断 */
+.win-body {
+  container-type: inline-size;
+}
+
+@container (max-width: 430px) {
+  .provider-tabs {
+    gap: 5px;
+  }
+
+  .provider-tab {
+    padding: 0 2px;
+    font-size: 0.72rem;
+  }
 }
 
 .provider-panel {
@@ -844,6 +878,7 @@
 
 /* ====== CARD 4: SIFT ====== */
 .sift-inner {
+  container-type: inline-size;
   padding: 20px 22px 16px;
   display: flex;
   flex-direction: column;
@@ -907,8 +942,8 @@
   font-weight: 560;
 }
 
-/* 窄屏允许标题换行：关键数字（680MB）被省略号切掉就失去意义 */
-@media (max-width: 520px) {
+/* 卡片窄时允许标题换行，避免关键信息被省略号截断 */
+@container (max-width: 390px) {
   .sift-tab-title {
     white-space: normal;
     overflow: visible;
@@ -959,11 +994,18 @@
 
 /* ====== CARD 5: CC-NOTIFY (3-GATE PIPELINE + BARK BANNER) ====== */
 .notify-inner {
+  container-type: inline-size;
   padding: 20px 22px 16px;
   display: flex;
   flex-direction: column;
   gap: 13px;
   flex: 1;
+}
+
+@container (max-width: 365px) {
+  .card-lockup-row {
+    flex-wrap: wrap;
+  }
 }
 
 .notify-switch-pill {
@@ -1093,7 +1135,263 @@
   color: var(--ink-secondary);
 }
 
-/* ====== CARD 6: STEEL DAWN (HANDHELD OLIVE LCD) ====== */
+/* ====== CARD 6: CLAUDE CERTIFICATIONS (STANDARDIZED ANSWER SHEET + RED PEN) ====== */
+.exam-card {
+  background: linear-gradient(180deg, #ffffff 0%, #faf9f6 100%);
+  border-color: rgba(24, 22, 18, 0.13);
+}
+
+.exam-inner {
+  container: exam / inline-size;
+  padding: 20px 22px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+}
+
+.exam-next-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s var(--ease-snappy);
+}
+
+.exam-next-btn:hover {
+  background: var(--surface-warm);
+  border-color: rgba(24, 22, 18, 0.28);
+}
+
+.exam-next-btn:active {
+  transform: translateY(1px);
+}
+
+.exam-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px 13px 11px;
+  border-radius: var(--radius-inner);
+  background: #ffffff;
+  border: 1px solid rgba(24, 22, 18, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  flex: 1;
+}
+
+.exam-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid rgba(24, 22, 18, 0.1);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+}
+
+.exam-code {
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: 0.01em;
+}
+
+.exam-progress {
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.exam-stem {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+.exam-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* 选中仅改边框色与填充，不动 border-width / padding / font-weight，避免选项和卡片跳动 */
+.exam-opt {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 9px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(24, 22, 18, 0.12);
+  background: #fafaf8;
+  text-align: left;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.exam-opt:hover {
+  background: #f3f1eb;
+  border-color: rgba(24, 22, 18, 0.24);
+}
+
+.exam-bubble {
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink-secondary);
+  background: #ffffff;
+  color: var(--ink-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.exam-opt-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.exam-mark {
+  font-family: var(--font-serif);
+  font-size: 0.96rem;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1;
+}
+
+.exam-opt[data-state="picked-correct"],
+.exam-opt[data-state="picked-wrong"] {
+  background: #fff6f4;
+  border-color: rgba(169, 50, 22, 0.36);
+}
+
+.exam-opt[data-state="picked-correct"] .exam-bubble,
+.exam-opt[data-state="picked-wrong"] .exam-bubble {
+  background: #2b2b28;
+  border-color: #2b2b28;
+  color: #ffffff;
+}
+
+.exam-opt[data-state="picked-correct"] .exam-mark,
+.exam-opt[data-state="picked-wrong"] .exam-mark {
+  color: var(--pigment-red-ink);
+}
+
+.exam-opt[data-state="reveal-correct"] {
+  background: rgba(31, 138, 91, 0.08);
+  border-color: rgba(20, 99, 64, 0.34);
+}
+
+.exam-opt[data-state="reveal-correct"] .exam-bubble {
+  border-color: var(--pigment-green-ink);
+  color: var(--pigment-green-ink);
+}
+
+.exam-opt[data-state="reveal-correct"] .exam-mark {
+  color: var(--pigment-green-ink);
+}
+
+.exam-grade {
+  margin-top: auto;
+  padding: 9px 10px 8px;
+  border-radius: 9px;
+  border-top: 1px dashed rgba(24, 22, 18, 0.15);
+  background: var(--surface-warm);
+  min-height: 54px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  transition: background-color 0.18s ease;
+}
+
+.exam-grade[data-state="correct"] {
+  background: rgba(201, 40, 26, 0.055);
+  border-top-color: rgba(169, 50, 22, 0.25);
+}
+
+.exam-grade[data-state="wrong"] {
+  background: rgba(201, 40, 26, 0.04);
+  border-top-color: rgba(169, 50, 22, 0.22);
+}
+
+.exam-grade-stamp {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.exam-grade[data-state="correct"] .exam-grade-stamp,
+.exam-grade[data-state="wrong"] .exam-grade-stamp {
+  font-family: var(--font-serif);
+  font-size: 0.84rem;
+  color: var(--pigment-red-ink);
+}
+
+.exam-grade-note {
+  font-size: 0.78rem;
+  line-height: 1.48;
+  color: var(--ink-secondary);
+}
+
+.exam-grade[data-state="correct"] .exam-grade-note {
+  color: var(--ink);
+}
+
+@container exam (max-width: 390px) {
+  .card-lockup-row {
+    flex-wrap: wrap;
+  }
+
+  .exam-sheet {
+    padding: 10px 11px;
+  }
+
+  .exam-stem {
+    font-size: 0.83rem;
+  }
+
+  .exam-opt {
+    padding: 6px 8px;
+    font-size: 0.77rem;
+  }
+}
+
+@container exam (min-width: 520px) {
+  .exam-sheet {
+    padding: 14px 16px 12px;
+  }
+
+  .exam-stem {
+    font-size: 0.9rem;
+  }
+}
+
+/* ====== CARD 7: STEEL DAWN (HANDHELD OLIVE LCD) ====== */
 .lcd-card {
   background: #edf0e7;
   border-color: var(--pigment-lcd-bezel);
@@ -1249,6 +1547,18 @@
   }
 }
 
+@media (min-width: 1360px) {
+  .lab-grid {
+    gap: 18px;
+  }
+}
+
+@media (min-width: 2200px) {
+  .lab-grid {
+    gap: 24px;
+  }
+}
+
 .lab-item {
   display: flex;
   flex-direction: column;
@@ -1343,21 +1653,28 @@
   white-space: nowrap;
 }
 
-/* 归档书签是网格里的一个格子（补上主推卡跨列后空出的位置），内容垂直居中 */
+/* 归档书签横跨整行，1 / 2 / 3 列布局下都不会留下孤卡空洞 */
 .desk-grid > .archive-bookmark {
+  grid-column: 1 / -1;
   align-content: center;
 }
 
-/* 主推卡跨两列：演示在左，语料和说明在右；单列断点下自动回退 */
+/* 主推卡按自身容器宽度切换双栏与宽屏比例，在 2 列和 3 列桌面上都跨通栏 */
+.radio-card {
+  container: radio / inline-size;
+}
+
 @media (min-width: 701px) {
   .desk-grid > .radio-card {
     grid-column: 1 / -1;
   }
+}
 
+@container radio (min-width: 620px) {
   .radio-inner {
     display: grid;
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-    column-gap: 32px;
+    column-gap: clamp(28px, 3cqi, 56px);
     align-items: start;
   }
 
@@ -1381,7 +1698,7 @@
   }
 
   .radio-bubble {
-    font-size: 1.12rem;
+    font-size: clamp(1.06rem, 0.92rem + 0.3cqi, 1.24rem);
     min-height: 104px;
   }
 
@@ -1397,6 +1714,18 @@
   }
 }
 
+@container radio (min-width: 1180px) {
+  .radio-inner {
+    padding: 24px 28px 20px;
+    grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+  }
+
+  .radio-bubble {
+    padding: 18px 20px;
+    min-height: 116px;
+  }
+}
+
 @media (pointer: coarse) {
   .link-primary,
   .link-subtle,
@@ -1405,6 +1734,8 @@
   .seg-btn,
   .sift-btn,
   .radio-btn,
+  .exam-next-btn,
+  .exam-opt,
   .lcd-fire-btn,
   .lcd-pause-btn {
     min-height: 44px;
@@ -1425,6 +1756,10 @@
   .provider-bar-fill,
   .radio-needle,
   .sift-tab,
+  .exam-next-btn,
+  .exam-opt,
+  .exam-bubble,
+  .exam-grade,
   .tactile-switch,
   .tactile-switch::after {
     transition: none;

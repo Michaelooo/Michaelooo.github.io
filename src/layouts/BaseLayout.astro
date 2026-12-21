@@ -48,7 +48,7 @@ const ogImage = new URL('/og-image.jpg', Astro.site || 'https://michaelooo.githu
   <body>
     <a class="skip-link" href="#content">跳到主内容</a>
 
-    <div class="page-shell">
+    <div class="page-shell" data-layout={activeNav}>
       <header class="site-top">
         <a class="identity-link" href="/">
           <img

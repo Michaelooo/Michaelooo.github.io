@@ -9,7 +9,7 @@ export interface CoreWork {
   secondaryHref?: string;
   secondaryLabel?: string;
   keywords: string[];
-  /** 首页卡头标「先玩这个」，用来打破六张卡的等权 */
+  /** 首页卡头标「先玩这个」，用来打破卡片的等权 */
   lead?: boolean;
 }
 
@@ -85,6 +85,16 @@ export const CORE_WORKS: CoreWork[] = [
     primaryHref: 'https://michaelooo.github.io/cc-notify/',
     repoHref: 'https://github.com/Michaelooo/cc-notify',
     keywords: ['notify', 'bark', 'claude code', 'codex', 'cursor', 'opencode', '通知', '提醒', '推送', '手机', '防打扰', '离开'],
+  },
+  {
+    id: 'claude-certifications',
+    name: 'Claude 认证答题卡',
+    subtitle: 'awesome-claude-certifications · 151 题',
+    category: 'AI 认证 · 中文模拟题库',
+    tagline: '把 151 道 Claude 认证中文模拟题做成会自己批改的答题卡：覆盖 6 项认证模考、720 分估算、答对夸夸，错题附可直接交给 Agent 的追问提示词。',
+    primaryHref: 'https://michaelooo.github.io/awesome-claude-certifications/',
+    repoHref: 'https://github.com/Michaelooo/awesome-claude-certifications',
+    keywords: ['ccdv', '刷题', '考试'],
   },
   {
     id: 'steel-dawn',
@@ -239,4 +249,40 @@ export const SIFT_DEMO_TABS = [
   { title: 'PR #128 · Diff Review', group: 'keep', groupLabel: '保留', hint: '活跃工作' },
   { title: '双十一机械键盘横评', group: 'slack', groupLabel: '摸鱼', hint: '逛完可关' },
   { title: 'localhost:4321 · Preview', group: 'keep', groupLabel: '保留', hint: '本地调试' },
+] as const;
+
+// 精选自 awesome-claude-certifications 的 4 道中文模拟题，用于首页答题卡试玩
+export const CLAUDE_CERT_QUESTIONS = [
+  {
+    exam: 'CCDV-F · Claude Code',
+    stem: '哪个选项能让 Claude Code 在 CI 任务里运行时不用等待输入？',
+    options: ['交互模式', '-p（print）参数', '/memory', 'Plan 模式'],
+    answer: 1,
+    reason: '无头运行用 -p，这样任务不会因为等人而卡住。',
+    praise: '稳。这题在你手里就是个送分题。',
+  },
+  {
+    exam: 'CCAR-F · Skills',
+    stem: '一个 Skill 产生大量探索输出，把主对话弄得一团乱。哪个 frontmatter 设置有帮助？',
+    options: ['argument-hint', 'paths', 'context: fork', 'allowed-tools'],
+    answer: 2,
+    reason: 'context: fork 让 Skill 隔离运行，保持主上下文干净。',
+    praise: '这题你都会，我直接原地转圈。',
+  },
+  {
+    exam: 'CCDV-F · 应用与集成',
+    stem: '客户端对每个失败请求都立即重试三次。哪些错误完全不应该重试？',
+    options: ['429 限流', '超时', '400 无效请求', '过载错误'],
+    answer: 2,
+    reason: '400 每次都会以同样方式失败，应直接修请求；限流和过载用退避重试。',
+    praise: '这个坑你没踩，说明是真懂，不是蒙的。',
+  },
+  {
+    exam: 'CCAR-F · 代码审查',
+    stem: '谁应该审查一个 Claude 会话刚写的代码？',
+    options: ['一个拥有全新上下文的独立实例', '同一个会话', '同一个会话，提高 temperature', '没有人'],
+    answer: 0,
+    reason: '同一会话里的自我审查很弱，因为它保留着自己的推理。',
+    praise: '漂亮，这种细节题都能拿下，正式考试对你只是走个流程。',
+  },
 ] as const;
