@@ -1,10 +1,31 @@
 ---
-import { PROFILE } from '../data/works';
+import { CORE_WORKS, LAB_ITEMS, PROFILE } from '../data/works';
+
+interface Props {
+  archiveCount: number;
+}
+
+const { archiveCount } = Astro.props;
+const taglineParts = PROFILE.tagline.split(' · ');
 ---
 
 <section class="hero">
   <h1 class="hero-title">你好，我是 Michael</h1>
   <p class="hero-meta">
-    <span class="hero-status">{PROFILE.tagline}</span>
+    <span class="hero-status">
+      {taglineParts.map((part, i) => (
+        <>
+          <span class="hero-tag">{part}</span>
+          {i < taglineParts.length - 1 && <span class="hero-dot" aria-hidden="true">·</span>}
+        </>
+      ))}
+    </span>
   </p>
+  <nav class="hero-index" aria-label="页面分区导航">
+    <a href="#desk-works">{CORE_WORKS.length} 个互动作品</a>
+    <span aria-hidden="true">·</span>
+    <a href="#lab">{LAB_ITEMS.length} 个小实验</a>
+    <span aria-hidden="true">·</span>
+    <a href="/archive/">{archiveCount} 篇技术归档</a>
+  </nav>
 </section>

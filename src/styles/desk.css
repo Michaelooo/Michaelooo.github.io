@@ -1,15 +1,22 @@
-/* ====== HERO ====== */
+/* ====== TOP STAGE: HERO + FEATURED LEAD ARTIFACT ====== */
+.desk-stage {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+  margin-bottom: 18px;
+}
+
 .hero {
   max-width: 760px;
-  margin-bottom: clamp(26px, 4vw, 42px);
+  margin-bottom: clamp(24px, 3.6vw, 38px);
 }
 
 .hero-title {
   margin: 0;
-  font-size: clamp(1.75rem, 1.35rem + 1vw, 2.35rem);
+  font-size: clamp(1.75rem, 1.3rem + 1.2vw, 2.6rem);
   font-weight: 780;
-  letter-spacing: -0.035em;
-  line-height: 1.15;
+  letter-spacing: -0.036em;
+  line-height: 1.14;
   color: var(--ink);
   text-wrap: balance;
 }
@@ -20,12 +27,48 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 18px;
-  font-size: 0.96rem;
+  font-size: clamp(0.95rem, 0.9rem + 0.22vw, 1.06rem);
+  line-height: 1.62;
   color: var(--ink-secondary);
 }
 
 .hero-status {
-  text-wrap: balance;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+
+.hero-tag {
+  white-space: nowrap;
+}
+
+.hero-dot {
+  color: var(--ink-muted);
+}
+
+.hero-index {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.hero-index a {
+  text-decoration: none;
+  color: var(--ink-secondary);
+  font-weight: 560;
+  transition: color 0.15s ease;
+}
+
+.hero-index a:hover {
+  color: var(--pigment-blue);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .noscript-note {
@@ -47,13 +90,57 @@
   }
 }
 
+@media (min-width: 701px) {
+  .desk-stage {
+    margin-bottom: 20px;
+  }
+}
+
 @media (min-width: 1080px) {
+  .desk-stage {
+    margin-bottom: 22px;
+  }
+
   .desk-grid {
     gap: 22px;
   }
 }
 
+/* 大屏三列：Hero 占左 1 列，笑点电台占右 2 列，对齐下方 3 列网格且电台保持 840–1260px 黄金比例 */
 @media (min-width: 1360px) {
+  .desk-stage {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    align-items: stretch;
+    margin-bottom: 20px;
+  }
+
+  .desk-stage > .hero {
+    grid-column: 1;
+    max-width: none;
+    margin-bottom: 0;
+    padding: 12px 12px 12px 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .desk-stage > .hero .hero-meta {
+    margin-top: 14px;
+  }
+
+  .desk-stage > .hero .hero-index {
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    width: fit-content;
+    max-width: 100%;
+  }
+
+  .desk-stage > .radio-card {
+    grid-column: 2 / -1;
+  }
+
   .desk-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 20px;
@@ -61,18 +148,33 @@
 }
 
 @media (min-width: 1520px) {
+  .desk-stage {
+    gap: 22px;
+    margin-bottom: 22px;
+  }
+
   .desk-grid {
     gap: 22px;
   }
 }
 
 @media (min-width: 1800px) {
+  .desk-stage {
+    gap: 24px;
+    margin-bottom: 24px;
+  }
+
   .desk-grid {
     gap: 24px;
   }
 }
 
 @media (min-width: 2200px) {
+  .desk-stage {
+    gap: 28px;
+    margin-bottom: 28px;
+  }
+
   .desk-grid {
     gap: 28px;
   }
@@ -100,16 +202,17 @@
   .artifact:hover {
     transform: translateY(-2px);
   }
+  .desk-stage > .radio-card,
   .desk-grid > * {
     animation: desk-rise 0.48s var(--ease-out) both;
   }
-  .desk-grid > *:nth-child(2) { animation-delay: 0.04s; }
-  .desk-grid > *:nth-child(3) { animation-delay: 0.08s; }
-  .desk-grid > *:nth-child(4) { animation-delay: 0.12s; }
-  .desk-grid > *:nth-child(5) { animation-delay: 0.16s; }
-  .desk-grid > *:nth-child(6) { animation-delay: 0.2s; }
-  .desk-grid > *:nth-child(7) { animation-delay: 0.24s; }
-  .desk-grid > *:nth-child(8) { animation-delay: 0.28s; }
+  .desk-grid > *:nth-child(1) { animation-delay: 0.04s; }
+  .desk-grid > *:nth-child(2) { animation-delay: 0.08s; }
+  .desk-grid > *:nth-child(3) { animation-delay: 0.12s; }
+  .desk-grid > *:nth-child(4) { animation-delay: 0.16s; }
+  .desk-grid > *:nth-child(5) { animation-delay: 0.2s; }
+  .desk-grid > *:nth-child(6) { animation-delay: 0.24s; }
+  .desk-grid > *:nth-child(7) { animation-delay: 0.28s; }
 }
 
 /* 命令面板跳到卡片：高亮一圈说明落点 */
@@ -1659,22 +1762,16 @@
   align-content: center;
 }
 
-/* 主推卡按自身容器宽度切换双栏与宽屏比例，在 2 列和 3 列桌面上都跨通栏 */
+/* 主推卡按自身容器宽度切换双栏与宽屏比例 */
 .radio-card {
   container: radio / inline-size;
-}
-
-@media (min-width: 701px) {
-  .desk-grid > .radio-card {
-    grid-column: 1 / -1;
-  }
 }
 
 @container radio (min-width: 620px) {
   .radio-inner {
     display: grid;
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-    column-gap: clamp(28px, 3cqi, 56px);
+    column-gap: clamp(24px, 3cqi, 44px);
     align-items: start;
   }
 
@@ -1686,10 +1783,18 @@
   .radio-aside {
     margin-top: 0;
     align-self: stretch;
+    justify-content: space-between;
+    padding-left: clamp(20px, 2.4cqi, 32px);
+    border-left: 1px dashed rgba(124, 79, 13, 0.18);
+  }
+
+  .radio-aside .corpus-box {
+    padding-top: 0;
+    border-top: 0;
   }
 
   .radio-card .card-display-title {
-    font-size: 1.7rem;
+    font-size: 1.65rem;
   }
 
   .radio-card .card-flag {
@@ -1698,8 +1803,8 @@
   }
 
   .radio-bubble {
-    font-size: clamp(1.06rem, 0.92rem + 0.3cqi, 1.24rem);
-    min-height: 104px;
+    font-size: clamp(1.02rem, 0.9rem + 0.28cqi, 1.18rem);
+    min-height: 100px;
   }
 
   .radio-aside .corpus-list {
@@ -1714,15 +1819,15 @@
   }
 }
 
-@container radio (min-width: 1180px) {
+@container radio (min-width: 1080px) {
   .radio-inner {
-    padding: 24px 28px 20px;
-    grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+    padding: 22px 26px 18px;
+    grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
   }
 
   .radio-bubble {
-    padding: 18px 20px;
-    min-height: 116px;
+    padding: 16px 18px;
+    min-height: 112px;
   }
 }
 
