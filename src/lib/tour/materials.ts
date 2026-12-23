@@ -1,0 +1,204 @@
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { noiseMap, paper } from './textures';
+
+export function place<T extends THREE.Object3D>(
+  parent: THREE.Object3D, object: T, x = 0, y = 0, z = 0,
+) {
+  object.position.set(x, y, z);
+  parent.add(object);
+  return object;
+}
+
+export function solid<M extends THREE.Material>(
+  parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: M,
+  x = 0, y = 0, z = 0,
+) {
+  return place(parent, new THREE.Mesh(geometry, material), x, y, z);
+}
+
+export function block(
+  parent: THREE.Object3D, mat: THREE.Material,
+  w: number, h: number, d: number, x: number, y: number, z: number, bevel = 0,
+) {
+  const shape = bevel ? new RoundedBoxGeometry(w, h, d, 3, bevel) : new THREE.BoxGeometry(w, h, d);
+  return solid(parent, shape, mat, x, y, z);
+}
+
+export function turned(
+  parent: THREE.Object3D, mat: THREE.Material, r: number, h: number,
+  x: number, y: number, z: number, foot = r,
+) {
+  return solid(parent, new THREE.CylinderGeometry(r, foot, h, r > .15 ? 80 : 32), mat, x, y, z);
+}
+
+export function enamel(color: number, shine = 25, specular = 0x39332a) {
+  return new THREE.MeshPhongMaterial({ color, shininess: shine, specular });
+}
+
+export function print(
+  parent: THREE.Object3D, map: THREE.Texture, w: number, h: number,
+  x: number, y: number, z: number,
+) {
+  const mat = new THREE.MeshPhongMaterial({ map, specular: 0x201b16, shininess: 32 });
+  return solid(parent, new THREE.PlaneGeometry(w, h), mat, x, y, z);
+}
+
+export function contactTexture() {
+  return paper(128, 128, c => {
+    const grad = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grad.addColorStop(0, '#211409ee');
+    grad.addColorStop(.43, '#281c10a8');
+    grad.addColorStop(.72, '#39251339');
+    grad.addColorStop(1, '#34221800');
+    c.fillStyle = grad;
+    c.fillRect(0, 0, 128, 128);
+  });
+}
+
+export function contact(
+  parent: THREE.Object3D, map: THREE.Texture, w: number, d: number, x: number, y: number, z: number,
+) {
+  const mat = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false });
+  solid(parent, new THREE.PlaneGeometry(w, d), mat, x, y, z).rotation.x = -Math.PI / 2;
+}
+
+const vertexShader = /* glsl */ `
+  varying vec3 p, n;
+  void main() {
+    p = (modelMatrix * vec4(position, 1.)).xyz;
+    n = normalize(mat3(modelMatrix) * normal);
+    gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
+  }
+`;
+
+// The clerestory is projected in world space. Each reveal, curved soffit and
+// deck therefore catches the same moving edge of sunlight without light cards.
+const stoneShader = /* glsl */ `
+  uniform sampler2D grain;
+  uniform float time, dusk, surface;
+  uniform vec3 lime;
+  varying vec3 p, n;
+  void main() {
+    vec3 N = normalize(n) * (gl_FrontFacing ? 1. : -1.);
+    vec2 q = vec2(p.x + p.z, p.y + p.z * abs(N.y));
+    vec2 r = texture2D(grain, q * vec2(.024, .043)).rg - .5;
+    float dust = texture2D(grain, q*.46).r - .5;
+    float wash = texture2D(grain, q*.0034 + r*.0009).g - .5;
+    float fleck = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711,.005837)))) - .5;
+    vec3 pigment = lime * (1.+wash*.065+r.x*.065+dust*.14);
+    float bay = abs(mod(p.z, 5.6)-2.8);
+    float x = abs(p.x);
+    float height = max(p.y,0.);
+    float distanceToEye = length(cameraPosition-p);
+    vec3 key = normalize(vec3(-.82, .93, -.44));
+    float sky = .26 + .14*N.y - .095*N.x - .038*N.z;
+    float rim = smoothstep(.0, .95, dot(N,key));
+    float track = p.z - .58*p.y + .42*p.x + .34*sin(.16*time);
+    float aperture = abs(mod(track+1.3,5.6)-2.8);
+    float sun = 1. - smoothstep(1.24,1.40,aperture);
+    sun *= .22 + .78*smoothstep(.012,.078, abs(mod(track+.13,1.4)-.7));
+    float high = smoothstep(1., 8.5, height);
+    float edge = .15*exp(-height*1.35) + .33*exp(-height*11.);
+    float pool = 1.-smoothstep(11.,13.,p.z);
+    float recess = smoothstep(4.55,7.6,x) * pool;
+    float window = exp(-.44*abs(x-5.85)) * (.44+.56*high);
+    float halo = exp(-.19*bay*bay-.18*pow(abs(height-2.25),2.));
+    float shade = 1. - edge - .22*recess*(1.-halo);
+    float bounce = window*.42 + recess*halo*.68 + .21*high;
+    float carving = length(vec2(p.x,p.y-4.55));
+    if(p.z < -11.17) {
+      bounce += .47*exp(-abs(carving-4.46)*1.4);
+      sun *= .7;
+    }
+    if(p.z>12.) {
+      float seam = abs(mod(p.z-.5,4.)-2.);
+      bounce += .27*exp(-seam*1.65);
+      shade *= .76;
+    }
+    if(surface == 1.) {
+      // Real stone joints, filtered as the terrace recedes.
+      vec2 uv = p.xz / vec2(1.65, 1.4);
+      vec2 dw = max(fwidth(uv), vec2(.0001));
+      vec2 joint = 1.-smoothstep(vec2(.0),dw*1.18,abs(fract(uv+.5)-.5));
+      pigment *= 1. - .22*max(joint.x,joint.y);
+      shade *= 1. - .27*exp(-max(7.95-x,0.)*3.);
+    }
+    if(surface == 2.) {
+      float flutes = sin(118.*q.x);
+      pigment *= .84+.16*flutes;
+    }
+    vec3 c = pigment * ((sky + bounce) * mix(vec3(1.,.98,.955), vec3(.32,.35,.47),dusk)
+      + (.24+rim*.94)*sun * mix(vec3(1.,.89,.69),vec3(1.,.44,.14),dusk)) * shade;
+    // Reflected wavelets feather out above the waterline.
+    float ripple = sin(13.*q.x + time + 3.*sin(q.y*12. + q.x*4. - time*.7));
+    c += vec3(.095,.09,.066)*pow(.5+.5*ripple,4.)*exp(-height*1.62)*pool;
+    float fog = 1.-exp(-.001*distanceToEye*distanceToEye);
+    c = mix(c, mix(vec3(.91,.84,.71),vec3(.38,.26,.2),dusk), fog*.65);
+    gl_FragColor = vec4(c + (.014*fleck)*sqrt(max(c,vec3(.02))),1.);
+    #include <colorspace_fragment>
+  }
+`;
+
+const waterShader = /* glsl */ `
+  uniform sampler2D reflection, grain;
+  uniform float time, dusk;
+  uniform vec2 resolution;
+  varying vec3 p, n;
+  void main() {
+    vec2 uv = gl_FragCoord.xy / resolution;
+    uv.y = 1.-uv.y;
+    vec2 a = p.xz*vec2(.008,.055);
+    vec2 w = texture2D(grain, a+time*vec2(.0023,-.0042)).rg
+      + .5*texture2D(grain,a*2.1-time*.0028).gb-.75;
+    float fresnel = pow(1.-abs(normalize(cameraPosition-p).y),3.);
+    float creek = 1.-smoothstep(11.35,11.72,p.z);
+    vec2 shift = w * vec2(.003,.024) * (.23+.77*creek);
+    vec3 mirror = texture2D(reflection,clamp(uv+shift,.002,.998)).rgb;
+    vec3 bed = mix(vec3(.075,.119,.113),vec3(.027,.044,.061),dusk);
+    vec3 color = mix(bed,mirror,.44+.43*fresnel);
+    color += vec3(.074,.065,.047) * smoothstep(.34,.69,w.g);
+    color *= 1.-.42*exp(-abs(abs(p.x)-3.68)*2.4);
+    gl_FragColor = vec4(color,1.);
+    #include <colorspace_fragment>
+  }
+`;
+
+export function daylight() {
+  const common = { grain: { value: noiseMap() }, time: { value: 0 }, dusk: { value: 0 } };
+  function stone(color: number, kind = 0) {
+    return new THREE.ShaderMaterial({
+      uniforms: { ...common, lime: { value: new THREE.Color(color) }, surface: { value: kind } },
+      vertexShader, fragmentShader: stoneShader, side: THREE.DoubleSide,
+    });
+  }
+
+  // One half-resolution planar reflection for the whole water court. An RGBA8
+  // target also works on phones without floating-point color attachments.
+  const target = new THREE.WebGLRenderTarget(1, 1);
+  const resolution = new THREE.Vector2();
+  const mirror = new THREE.PerspectiveCamera();
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(8, 36), new THREE.ShaderMaterial({
+    uniforms: { ...common, reflection: { value: target.texture }, resolution: { value: resolution } },
+    vertexShader, fragmentShader: waterShader,
+  }));
+  water.rotation.x = -Math.PI / 2;
+  water.position.z = -6;
+
+  function reflect(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
+    renderer.getDrawingBufferSize(resolution);
+    const ratio = Math.min(.65, 940 / Math.max(resolution.x, resolution.y));
+    target.setSize(Math.ceil(resolution.x * ratio), Math.ceil(resolution.y * ratio));
+    mirror.copy(camera, false);
+    mirror.position.y *= -1;
+    mirror.rotation.x *= -1;
+    mirror.projectionMatrix.elements[9] *= -1;
+    water.visible = false;
+    renderer.setRenderTarget(target);
+    renderer.render(scene, mirror);
+    renderer.setRenderTarget(null);
+    water.visible = true;
+  }
+
+  return { stone, water, reflect, ...common };
+}

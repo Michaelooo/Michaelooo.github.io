@@ -41,7 +41,7 @@ for (const post of posts) {
   });
 }
 
-// Chronological ascending order matches the 6 archive steles (2016..2026)
+// Chronological ascending order matches the suspended archive scrolls (2016..2026)
 const archiveYears = Array.from(yearMap.values()).sort((a, b) => Number(a.year) - Number(b.year));
 const canonicalUrl = new URL('/tour/', Astro.site || 'https://michaelooo.github.io');
 const ogImage = new URL('/og-image.jpg', Astro.site || 'https://michaelooo.github.io');
@@ -51,154 +51,87 @@ const ogImage = new URL('/og-image.jpg', Astro.site || 'https://michaelooo.githu
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
-    <title>3D 器物美术馆 — {PROFILE.name}</title>
-    <meta name="description" content="走进暖纸线稿建筑展厅：漫游 7 件可交互器物、3 个小实验与 2016–2026 年技术归档长廊。" />
+    <title>器物美术馆 · 回声水庭 — {PROFILE.name}</title>
+    <meta name="description" content="沿回声水庭漫游 7 件可交互器物、3 个小实验与 2016–2026 年技术归档长廊。" />
     <link rel="canonical" href={canonicalUrl.href} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content={`3D 器物美术馆 — ${PROFILE.name}`} />
-    <meta property="og:description" content="暖纸建筑线稿 · 罗马拱门穹顶 · 天光光束 · 折纸纸笺彩蛋" />
+    <meta property="og:title" content={`器物美术馆 · 回声水庭 — ${PROFILE.name}`} />
+    <meta property="og:description" content="回声水庭，七件器物与十年的手记" />
     <meta property="og:url" content={canonicalUrl.href} />
     <meta property="og:image" content={ogImage.href} />
     <meta name="theme-color" content="#f5f3ee" />
   </head>
   <body class="tour-body">
-    <div id="tour-app" class="tour-app" data-atmosphere="daylight">
-      <canvas id="tour-canvas" class="tour-canvas" aria-label="暖纸线稿 3D 器物美术馆场景"></canvas>
-
-      <!-- Opening Architectural Curtain -->
-      <div id="tour-curtain" class="tour-curtain">
-        <p class="tour-curtain-eyebrow">MICHAELOOO · INTERACTIVE GALLERY · 2016–2026</p>
-        <h1 class="tour-curtain-title">器物美术馆</h1>
-        <p class="tour-curtain-sub">
-          暖纸线稿、穹顶天光与自动推开的无名小门。<br />
-          7 件可动手试玩的器物、3 个小实验，以及 {posts.length} 篇跨十年的技术笔记。
-        </p>
-        <div class="tour-curtain-actions">
-          <button type="button" id="tour-enter-btn" class="tour-enter-btn">步入展厅</button>
-          <a class="tour-curtain-back" href="/">返回平铺主页</a>
+    <main id="tour-app" class="tour-app" data-view="entrance">
+      <canvas id="tour-canvas" aria-label="回声水庭。左右滑动切换展品，慢拖环看，点按展品试玩。"></canvas>
+      <header class="tour-topbar">
+        <a href="/" aria-label="返回首页" class="tour-back">
+          <svg viewBox="0 0 32 24" width="28" height="22" aria-hidden="true">
+            <path d="M29 12H3m9-9-9 9 9 9"/>
+          </svg>
+        </a>
+        <button type="button" id="tour-dir-btn" aria-haspopup="dialog">
+          <svg viewBox="0 0 22 22" width="19" height="19" aria-hidden="true">
+            <path d="M2 19V9a9 9 0 0 1 18 0v10M6 19V9a5 5 0 0 1 10 0v10M11 19v-9"/>
+          </svg>导览
+        </button>
+      </header>
+      <section id="tour-curtain" aria-labelledby="tour-title">
+        <div class="tour-signature">
+          <h1 id="tour-title">器物美术馆</h1>
+          <p lang="en">Museum of Objects</p>
         </div>
-      </div>
+        <button type="button" id="tour-enter-btn">
+          步入水庭
+          <svg viewBox="0 0 36 18" width="32" height="16" aria-hidden="true">
+            <path d="M1 9h33L26 1"/>
+          </svg>
+        </button>
+      </section>
 
-      <!-- Top-Left Minimal Navigation -->
-      <nav class="tour-topbar" aria-label="展厅顶部导航">
-        <a class="tour-pill-link" href="/">← 主页</a>
-        <a class="tour-pill-link" href="/archive/">归档 ({posts.length})</a>
-        <button type="button" class="tour-pill-btn" id="tour-dir-btn">全部展品</button>
-        <span class="tour-room-pill" id="tour-room-pill">中央穹顶中庭</span>
+      <nav id="tour-hud" aria-label="参观展览" hidden>
+        <button type="button" id="tour-prev" aria-label="上一站">
+          <svg width="17" height="21" viewBox="0 0 17 21" aria-hidden="true"><path d="m12 3-8 7.5 8 7.5"/></svg>
+        </button>
+        <div class="tour-caption" aria-live="polite" aria-atomic="true">
+          <span id="tour-stop-label"></span>
+          <span id="tour-work"></span>
+        </div>
+        <button type="button" id="tour-next" aria-label="下一站">
+          <svg width="17" height="21" viewBox="0 0 17 21" aria-hidden="true"><path d="m5 3 8 7.5L5 18"/></svg>
+        </button>
+        <button type="button" id="tour-zoom">近看</button>
+        <button type="button" id="tour-open-cur" aria-haspopup="dialog">
+          <span id="tour-inspect">试玩</span>
+          <svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 12 12 2H3m9 0v9"/></svg>
+        </button>
       </nav>
 
-      <!-- Top-Right Live SVG Architectural Blueprint Minimap -->
-      <aside id="tour-minimap" class="tour-minimap" aria-label="建筑平面导览图">
-        <div class="tour-mm-head">
-          <span id="tour-mm-room">穹顶中庭</span>
-          <button type="button" id="tour-mm-toggle" class="tour-mm-toggle" aria-expanded="true">收起</button>
-        </div>
-        <svg id="tour-minimap-svg" class="tour-mm-svg" viewBox="-14.5 -25.5 29 41.2" xmlns="http://www.w3.org/2000/svg">
-          <!-- Floor Silhouettes -->
-          <rect x="-3.2" y="10.5" width="6.4" height="4.1" fill="currentColor" opacity="0.06" />
-          <rect x="-5.2" y="-3.5" width="10.4" height="14" fill="currentColor" opacity="0.08" />
-          <rect x="-13.5" y="-4.2" width="8.3" height="8.4" fill="currentColor" opacity="0.06" />
-          <rect x="5.2" y="-4.2" width="8.3" height="8.4" fill="currentColor" opacity="0.06" />
-          <rect x="-4.4" y="-18.5" width="8.8" height="15" fill="currentColor" opacity="0.07" />
-          <rect x="-4.0" y="-24.5" width="8.0" height="6.0" fill="currentColor" opacity="0.09" />
-
-          <!-- Clickable Room Shortcuts -->
-          <rect class="tour-mm-hit" data-stop="0" x="-5.2" y="-3.5" width="10.4" height="14"><title>中央穹顶中庭</title></rect>
-          <rect class="tour-mm-hit" data-stop="1" x="-13.5" y="-4.2" width="8.3" height="8.4"><title>左翼 AI 展厅</title></rect>
-          <rect class="tour-mm-hit" data-stop="4" x="5.2" y="-4.2" width="8.3" height="8.4"><title>右翼效率与街机</title></rect>
-          <rect class="tour-mm-hit" data-stop="7" x="-4.4" y="-18.5" width="8.8" height="15"><title>十年档案长廊</title></rect>
-          <rect class="tour-mm-hit" data-stop="9" x="-4.0" y="-24.5" width="8.0" height="6.0"><title>暗室小实验工坊</title></rect>
-
-          <!-- Walls -->
-          <path
-            d="M-3.2 14.6 H3.2 M-3.2 14.6 V10.5 M3.2 14.6 V10.5 M-5.2 10.5 H-2.05 M2.05 10.5 H5.2 M-5.2 10.5 V1.6 M5.2 10.5 V1.6 M-5.2 -1.6 V-4.2 M5.2 -1.6 V-4.2 M-5.2 -4.2 H-13.5 V4.2 H-5.2 M5.2 -4.2 H13.5 V4.2 H5.2 M-5.2 -3.5 H-2.6 M2.6 -3.5 H5.2 M-4.4 -3.5 V-18.5 H-0.95 M4.4 -3.5 V-18.5 H0.95 M-4.0 -18.5 V-24.5 H4.0 V-18.5"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="0.45"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-
-          <!-- Dynamic Walking Path -->
-          <polyline id="tour-mm-path" points="" fill="none" stroke="#1d5bff" stroke-width="0.42" stroke-dasharray="0.9 0.7" opacity="0.85" />
-
-          <!-- Exhibit Dots -->
-          <circle class="tour-mm-dot" data-stop="0" cx="0" cy="5.2" r="0.85" fill="#c97a10" />
-          <circle class="tour-mm-dot" data-stop="1" cx="-9.4" cy="-2.5" r="0.72" fill="#146340" />
-          <circle class="tour-mm-dot" data-stop="2" cx="-11.6" cy="0" r="0.72" fill="#1f8a5b" />
-          <circle class="tour-mm-dot" data-stop="3" cx="-9.4" cy="2.5" r="0.72" fill="#c97a10" />
-          <circle class="tour-mm-dot" data-stop="4" cx="9.4" cy="-2.5" r="0.72" fill="#1d5bff" />
-          <circle class="tour-mm-dot" data-stop="5" cx="11.6" cy="0" r="0.72" fill="#1d5bff" />
-          <circle class="tour-mm-dot" data-stop="6" cx="9.4" cy="2.5" r="0.72" fill="#d94826" />
-          <rect x="-3.4" y="-7.2" width="0.8" height="0.8" fill="currentColor" opacity="0.75" />
-          <rect x="2.6" y="-7.2" width="0.8" height="0.8" fill="currentColor" opacity="0.75" />
-          <rect x="-3.4" y="-11.4" width="0.8" height="0.8" fill="currentColor" opacity="0.75" />
-          <rect x="2.6" y="-11.4" width="0.8" height="0.8" fill="currentColor" opacity="0.75" />
-          <rect x="-3.4" y="-15.6" width="0.8" height="0.8" fill="currentColor" opacity="0.75" />
-          <rect x="2.6" y="-15.6" width="0.8" height="0.8" fill="currentColor" opacity="0.75" />
-          <circle class="tour-mm-dot" data-stop="9" cx="0" cy="-21.8" r="0.8" fill="#d94826" />
-
-          <!-- Swinging Secret Door -->
-          <line id="tour-mm-door" x1="-0.95" y1="-18.5" x2="0.95" y2="-18.5" stroke="#d94826" stroke-width="0.55" />
-
-          <!-- Visitor Marker + FOV Wedge -->
-          <g id="tour-mm-player" transform="translate(0, 13.8) rotate(0)">
-            <polygon points="0,-2.6 -1.35,0.2 1.35,0.2" fill="rgba(29,91,255,0.34)" />
-            <circle cx="0" cy="0" r="0.8" fill="#1d5bff" stroke="#fcfbf8" stroke-width="0.32" />
-          </g>
-        </svg>
-      </aside>
-
-      <!-- Floating Hover Tooltip -->
-      <div id="tour-hover" class="tour-hover" aria-hidden="true"></div>
-
-      <!-- Bottom Floating Control Toolbar -->
-      <div id="tour-hud" class="tour-hud" role="toolbar" aria-label="展厅漫游与光影控制">
-        <div class="tour-hud-group">
-          <button type="button" class="tour-hud-btn" id="tour-prev">上一站</button>
-          <span class="tour-stop-label" id="tour-stop-label">01 / 10</span>
-          <button type="button" class="tour-hud-btn" id="tour-next">下一站</button>
-        </div>
-
-        <span class="tour-hud-divider" aria-hidden="true"></span>
-
-        <div class="tour-hud-group">
-          <button type="button" class="tour-hud-btn" id="tour-open-cur">试玩当前</button>
-          <button type="button" class="tour-hud-btn" id="tour-auto">自动漫游</button>
-          <button type="button" class="tour-hud-btn" id="tour-idle">暂停动效</button>
-        </div>
-
-        <span class="tour-hud-divider" aria-hidden="true"></span>
-
-        <div class="tour-hud-group" role="group" aria-label="切换展厅光影氛围">
-          <button type="button" class="tour-hud-btn is-active" data-atmos-btn="daylight" aria-pressed="true">晴昼</button>
-          <button type="button" class="tour-hud-btn" data-atmos-btn="golden" aria-pressed="false">暮色</button>
-          <button type="button" class="tour-hud-btn" data-atmos-btn="blueprint" aria-pressed="false">蓝图</button>
-        </div>
-      </div>
-
-      <!-- WebGL / No-JS Flat Fallback -->
-      <section class="tour-fallback" aria-label="展厅平铺索引">
-        <h1 style="margin:0 0 8px">器物美术馆（平铺索引）</h1>
-        <p style="margin:0 0 16px;color:var(--ink-secondary)">当前环境无法启用 WebGL 3D 场景，你可以直接从下面打开每件作品与归档，或返回首页动手试玩。</p>
-        <div style="display:flex;gap:10px;flex-wrap:wrap">
-          <a class="link-primary" href="/">返回首页试玩</a>
-          <a class="link-subtle" href="/archive/">翻阅全部归档 ({posts.length})</a>
-        </div>
-        <div class="tour-fb-grid">
-          {CORE_WORKS.map((w) => (
-            <a class="tour-fb-card" href={`/#${w.id}`}>
-              <strong>{w.name}</strong>
-              <span style="font-size:0.78rem;color:var(--ink-muted)">{w.category}</span>
-              <span style="font-size:0.84rem;color:var(--ink-secondary)">{w.tagline}</span>
-            </a>
-          ))}
-        </div>
+      <section class="tour-fallback">
+        <a href="/">← 返回首页</a>
+        <h1>器物美术馆</h1>
+        <p>七件器物，十年手记。立体展厅需要 JavaScript 和 WebGL 2，也可以在这里直接浏览。</p>
+        {CORE_WORKS.map(w => (
+          <article>
+            <h2><a href={`/#${w.id}`}>{w.name}</a></h2>
+            <p>{w.tagline}</p>
+            <a href={w.primaryHref}>打开作品 ↗</a>
+          </article>
+        ))}
+        <h2>小实验</h2>
+        {LAB_ITEMS.map(item => <p><a href={item.primaryHref}>{item.name}</a></p>)}
+        <h2><a href="/archive/">归档 · {posts.length} 篇</a></h2>
+        {archiveYears.map(y => (
+          <details>
+            <summary>{y.year} 年 · {y.count} 篇</summary>
+            {y.posts.map(post => <p><a href={`/archive/${post.slug}/`}>{post.title}</a></p>)}
+          </details>
+        ))}
       </section>
-    </div>
+    </main>
 
     <!-- Shared Native Modal Dialog (built-in semantics, focus containment, Esc) -->
     <dialog id="tour-dialog" class="tour-dialog" closedby="any" aria-labelledby="tour-dlg-title">
@@ -208,7 +141,7 @@ const ogImage = new URL('/og-image.jpg', Astro.site || 'https://michaelooo.githu
           <h1 id="tour-dlg-title" class="tour-dlg-title">器物试玩</h1>
         </div>
         <form method="dialog">
-          <button type="submit" value="close" class="tour-dlg-close" autofocus>关闭</button>
+          <button type="submit" value="close" class="tour-dlg-close" aria-label="关闭" autofocus>×</button>
         </form>
       </div>
       <div class="tour-dlg-body">
@@ -261,8 +194,8 @@ const ogImage = new URL('/og-image.jpg', Astro.site || 'https://michaelooo.githu
             ))}
           </div>
           <div class="tour-origami-cta">
-            <span style="font-size:0.88rem;color:#523e21">折纸抽签盒：放飞一枚 3D 纸飞机，在空中展平为随机冷笑话或旧笔记。</span>
-            <button type="button" id="tour-fly-btn" class="tour-hud-btn is-active">放飞一枚折纸纸笺</button>
+            <span>展开一张纸，读一则笑话或一篇旧文。</span>
+            <button type="button" id="tour-fly-btn" class="tour-paper-btn">抽一张纸笺</button>
           </div>
         </div>
 
@@ -274,42 +207,38 @@ const ogImage = new URL('/og-image.jpg', Astro.site || 'https://michaelooo.githu
             <a class="tour-slip-link" id="tour-slip-link" href="/archive/" hidden>打开这篇文章 →</a>
           </div>
           <div style="display:flex;justify-content:flex-end;gap:8px">
-            <button type="button" id="tour-slip-again" class="tour-hud-btn is-active">再放飞一笺</button>
+            <button type="button" id="tour-slip-again" class="tour-paper-btn">再抽一张</button>
           </div>
         </div>
 
-        <!-- Directory Quick Jump -->
         <div class="tour-slot" data-slot="directory" hidden>
-          <div class="tour-dir-grid">
-            {GUIDED_STOPS.map((s, idx) => (
-              <button type="button" class="tour-dir-btn" data-dir-stop={String(idx)}>
-                <div>
-                  <strong>{s.name}</strong>
-                  <span>{String(idx + 1).padStart(2, '0')} · {s.room}</span>
-                </div>
-                <span style={`width:8px;height:8px;border-radius:50%;background:${s.accent};flex:none`}></span>
+          <div class="tour-switches">
+            <button type="button" id="tour-idle">暂停动效</button>
+            <button type="button" id="tour-light">切换暮色</button>
+            <button type="button" id="tour-auto">自动导览</button>
+          </div>
+          <div class="tour-map" aria-label="水庭平面图">
+            {GUIDED_STOPS.map((s, i) => (
+              <button type="button" data-dir-stop={i}
+                style={`grid-column:${s.side === 1 || i === 8 ? 3 : 1};grid-row:${s.side ? Math.round(s.z / 5.6 + 2.5) : 5}`}>
+                <span>{String(i + 1).padStart(2, '0')}</span>{s.name}
               </button>
             ))}
+            <button type="button" class="tour-map-court" data-dir-stop="-1">
+              <span aria-hidden="true"></span>回声水庭
+            </button>
           </div>
+          <p class="tour-guide">横滑换展，慢拖环看。点展品试玩，轻点空白回正。<br />键盘 ← → 换展，↑ ↓ 调整远近，Esc 回到水庭。</p>
         </div>
+        <div id="desk-toast" class="desk-toast" role="status" aria-live="polite" data-visible="false"></div>
       </div>
     </dialog>
 
-    <div id="desk-toast" class="desk-toast" role="status" aria-live="polite" data-visible="false"></div>
-
-    <noscript>
-      <style>
-        .tour-app { overflow-y: auto !important; height: auto !important; }
-        .tour-canvas, .tour-curtain, .tour-topbar, .tour-minimap, .tour-hud, .tour-hover { display: none !important; }
-        .tour-fallback { display: block !important; }
-      </style>
-    </noscript>
-
-    <script id="tour-data" type="application/json" set:html={JSON.stringify({ archiveYears, jokes: LAUGH_FM_JOKES })} />
+    <script id="tour-data" type="application/json" set:html={JSON.stringify({ archiveYears, jokes: LAUGH_FM_JOKES }).replaceAll('<', '\\u003c')} />
 
     <script>
       import { mountTourEngine } from '../../lib/tour/engine';
-      import type { ArchiveYearSummary, SlotId } from '../../lib/tour/floorplan';
+      import { GUIDED_STOPS, type ArchiveYearSummary, type SlotId } from '../../lib/tour/floorplan';
 
       interface TourBootstrap {
         archiveYears: ArchiveYearSummary[];
@@ -331,19 +260,14 @@ const ogImage = new URL('/og-image.jpg', Astro.site || 'https://michaelooo.githu
       const slipText = document.getElementById('tour-slip-text');
       const slipLink = document.getElementById('tour-slip-link') as HTMLAnchorElement | null;
 
-      const SLOT_META: Record<SlotId, { eyebrow: string; title: string }> = {
-        'laugh-fm': { eyebrow: '中央穹顶中庭 · 笑点电台', title: '笑点电台' },
-        'llm-usage': { eyebrow: '左翼 · AI 展厅', title: 'llm-usage' },
-        'cc-notify': { eyebrow: '左翼 · AI 展厅', title: 'cc-notify' },
-        'claude-certifications': { eyebrow: '左翼 · AI 展厅', title: 'Claude 认证答题卡' },
-        'chrome-rss': { eyebrow: '右翼 · 效率与街机', title: 'chrome-rss' },
-        'chrome-side-tabs': { eyebrow: '右翼 · 效率与街机', title: 'Sift 标签管家' },
-        'steel-dawn': { eyebrow: '右翼 · 效率与街机', title: '钢铁黎明' },
-        archive: { eyebrow: '北翼 · 十年档案长廊', title: '技术博客归档（2016–2026）' },
-        lab: { eyebrow: '暗室 · 小实验工坊', title: '小实验与折纸机关' },
-        slip: { eyebrow: '暗室 · 折纸纸笺', title: '刚展平的一张纸笺' },
-        directory: { eyebrow: '展厅索引 · 10 处站点', title: '全部展品与空间直跳' },
-      };
+      function slotMeta(slot: SlotId) {
+        if (slot === 'archive') return { eyebrow: '藏书廊   /   08 – 09', title: '十年手记' };
+        if (slot === 'slip') return { eyebrow: '折纸工房', title: '纸上偶遇' };
+        const index = GUIDED_STOPS.findIndex(s => s.slot === slot);
+        const stop = GUIDED_STOPS[index];
+        if (!stop) return { eyebrow: '器物美术馆', title: '参观导览' };
+        return { eyebrow: stop.room + '   /   ' + String(index + 1).padStart(2, '0'), title: stop.name };
+      }
 
       function selectArchiveYear(year: string) {
         archTabs.forEach((btn) => {
@@ -354,11 +278,11 @@ const ogImage = new URL('/og-image.jpg', Astro.site || 'https://michaelooo.githu
         });
       }
 
-      function showSlot(slot: SlotId, opts?: { year?: string; title?: string; eyebrow?: string }) {
+      function showSlot(slot: SlotId, opts?: { year?: string }) {
         if (!dialog) return;
-        const meta = SLOT_META[slot];
-        if (dlgEyebrow) dlgEyebrow.textContent = opts?.eyebrow ?? meta.eyebrow;
-        if (dlgTitle) dlgTitle.textContent = opts?.title ?? meta.title;
+        const meta = slotMeta(slot);
+        if (dlgEyebrow) dlgEyebrow.textContent = meta.eyebrow;
+        if (dlgTitle) dlgTitle.textContent = meta.title;
         slots.forEach((el) => {
           el.hidden = el.dataset.slot !== slot;
         });
@@ -366,7 +290,9 @@ const ogImage = new URL('/og-image.jpg', Astro.site || 'https://michaelooo.githu
           const fallbackYear = bootstrap.archiveYears[bootstrap.archiveYears.length - 1]?.year ?? '2026';
           selectArchiveYear(opts?.year ?? fallbackYear);
         }
+        dialog.dataset.slot = slot;
         if (!dialog.open) dialog.showModal();
+        dialog.scrollTop = 0;
       }
 
       function revealRandomSlip() {
@@ -413,25 +339,20 @@ const ogImage = new URL('/og-image.jpg', Astro.site || 'https://michaelooo.githu
         });
       });
 
-      const engine = mountTourEngine(bootstrap.archiveYears, {
-        onOpenSlot: showSlot,
-        onTriggerOrigamiSlip: revealRandomSlip,
-        isDialogOpen: () => Boolean(dialog?.open),
-      });
+      let engine: ReturnType<typeof mountTourEngine> = null;
+      try {
+        engine = mountTourEngine(bootstrap.archiveYears, {
+          onOpenSlot: showSlot,
+          onTriggerOrigamiSlip: revealRandomSlip,
+        });
+      } catch (error) {
+        document.getElementById('tour-app')?.classList.remove('is-ready');
+        console.error('展厅加载失败，已切换至平铺索引', error);
+      }
 
       document.getElementById('tour-dir-btn')?.addEventListener('click', () => showSlot('directory'));
-      document.querySelectorAll<HTMLButtonElement>('[data-dir-stop]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const idx = Number(btn.dataset.dirStop);
-          dialog?.close();
-          engine?.enterMuseum();
-          engine?.goToStop(idx);
-        });
-      });
-
       const triggerFlight = () => {
         if (dialog?.open) dialog.close();
-        engine?.enterMuseum();
         if (engine) engine.launchOrigami();
         else revealRandomSlip();
       };

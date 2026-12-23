@@ -1,427 +1,200 @@
 import * as THREE from 'three';
-import type { AtmosphereMode } from './floorplan';
+import type { ArchiveYearSummary } from './floorplan';
 
-const FONT_SANS = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif';
-const FONT_MONO = '"SF Mono", ui-monospace, Menlo, Consolas, monospace';
+const FONT_MONO = 'Menlo, Consolas, monospace';
+const BOOK = 'Georgia, "Songti SC", serif';
 
-function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+export function paper(width: number, height: number, paint: (c: CanvasRenderingContext2D) => void) {
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d')!;
-  return [canvas, ctx];
+  canvas.width = width;
+  canvas.height = height;
+  paint(canvas.getContext('2d')!);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
 }
 
-function finalizeTexture(canvas: HTMLCanvasElement, repeat = false): THREE.CanvasTexture {
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  if (repeat) {
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-  }
-  tex.needsUpdate = true;
-  return tex;
-}
-
-export function createFloorStoneTexture(mode: AtmosphereMode): THREE.CanvasTexture {
-  const size = 512;
-  const [c, ctx] = makeCanvas(size, size);
-
-  const palettes: Record<AtmosphereMode, { base: string; alt: [string, string]; line: string; speck: string }> = {
-    daylight: {
-      base: '#efebe2',
-      alt: ['#f3f0e8', '#eae5da'],
-      line: 'rgba(24, 22, 18, 0.14)',
-      speck: 'rgba(24, 22, 18, 0.03)',
-    },
-    golden: {
-      base: '#e8dcc7',
-      alt: ['#efe3cf', '#e1d3ba'],
-      line: 'rgba(66, 42, 16, 0.18)',
-      speck: 'rgba(92, 58, 20, 0.035)',
-    },
-    blueprint: {
-      base: '#112a4d',
-      alt: ['#133056', '#0e2545'],
-      line: 'rgba(168, 212, 255, 0.24)',
-      speck: 'rgba(168, 212, 255, 0.04)',
-    },
+export function randomSequence(seed: number) {
+  return () => {
+    seed = Math.imul(1664525, seed) + 1013904223;
+    return (seed >>> 0) / 4294967296;
   };
-
-  const p = palettes[mode];
-  ctx.fillStyle = p.base;
-  ctx.fillRect(0, 0, size, size);
-
-  // Staggered ashlar limestone blocks
-  const rows = 4;
-  const rowH = size / rows;
-  const tileW = size / 2;
-  for (let r = 0; r < rows; r++) {
-    const offset = r % 2 === 0 ? 0 : tileW / 2;
-    for (let col = -1; col <= 2; col++) {
-      const x = col * tileW + offset;
-      const y = r * rowH;
-      ctx.fillStyle = (r + col) % 2 === 0 ? p.alt[0] : p.alt[1];
-      ctx.fillRect(x + 2, y + 2, tileW - 4, rowH - 4);
-      ctx.strokeStyle = p.line;
-      ctx.lineWidth = mode === 'blueprint' ? 1.6 : 1.3;
-      ctx.strokeRect(x + 0.5, y + 0.5, tileW - 1, rowH - 1);
-    }
-  }
-
-  // Blueprint drafting sub-grid or paper micro-speckle
-  if (mode === 'blueprint') {
-    ctx.strokeStyle = 'rgba(168, 212, 255, 0.08)';
-    ctx.lineWidth = 1;
-    for (let i = 0; i < size; i += 32) {
-      ctx.beginPath();
-      ctx.moveTo(i, 0);
-      ctx.lineTo(i, size);
-      ctx.moveTo(0, i);
-      ctx.lineTo(size, i);
-      ctx.stroke();
-    }
-  } else {
-    ctx.fillStyle = p.speck;
-    let seed = 4219;
-    const rand = () => {
-      seed = (seed * 16807) % 2147483647;
-      return (seed - 1) / 2147483646;
-    };
-    for (let i = 0; i < 650; i++) {
-      ctx.fillRect(rand() * size, rand() * size, 2, 2);
-    }
-  }
-
-  const tex = finalizeTexture(c, true);
-  tex.repeat.set(9, 12);
-  return tex;
 }
 
-export function createContactShadowTexture(): THREE.CanvasTexture {
-  const size = 128;
-  const [c, ctx] = makeCanvas(size, size);
-  const g = ctx.createRadialGradient(size / 2, size / 2, size * 0.08, size / 2, size / 2, size * 0.5);
-  g.addColorStop(0, 'rgba(24, 22, 18, 0.30)');
-  g.addColorStop(0.45, 'rgba(24, 22, 18, 0.13)');
-  g.addColorStop(0.78, 'rgba(24, 22, 18, 0.03)');
-  g.addColorStop(1, 'rgba(24, 22, 18, 0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, size, size);
-  return finalizeTexture(c);
-}
-
-export function createSunbeamTexture(): THREE.CanvasTexture {
-  const [c, ctx] = makeCanvas(128, 256);
-  const gV = ctx.createLinearGradient(0, 0, 0, 256);
-  gV.addColorStop(0, 'rgba(255, 250, 232, 0.0)');
-  gV.addColorStop(0.18, 'rgba(255, 250, 232, 0.42)');
-  gV.addColorStop(0.65, 'rgba(255, 248, 225, 0.18)');
-  gV.addColorStop(1, 'rgba(255, 248, 225, 0.0)');
-  ctx.fillStyle = gV;
-  ctx.fillRect(0, 0, 128, 256);
-
-  // Horizontal feathering
-  ctx.globalCompositeOperation = 'destination-in';
-  const gH = ctx.createLinearGradient(0, 0, 128, 0);
-  gH.addColorStop(0, 'rgba(0,0,0,0)');
-  gH.addColorStop(0.28, 'rgba(0,0,0,1)');
-  gH.addColorStop(0.72, 'rgba(0,0,0,1)');
-  gH.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = gH;
-  ctx.fillRect(0, 0, 128, 256);
-
-  return finalizeTexture(c);
-}
-
-export function createDustSpriteTexture(): THREE.CanvasTexture {
-  const size = 64;
-  const [c, ctx] = makeCanvas(size, size);
-  const g = ctx.createRadialGradient(size / 2, size / 2, 1, size / 2, size / 2, size * 0.46);
-  g.addColorStop(0, 'rgba(255, 252, 236, 0.95)');
-  g.addColorStop(0.35, 'rgba(255, 242, 200, 0.42)');
-  g.addColorStop(1, 'rgba(255, 242, 200, 0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, size, size);
-  return finalizeTexture(c);
-}
-
-function wrapTextLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, maxLines: number): string[] {
-  const chars = Array.from(text);
-  const lines: string[] = [];
-  let cur = '';
-  for (const ch of chars) {
-    const next = cur + ch;
-    if (ctx.measureText(next).width > maxWidth && cur.length > 0) {
-      lines.push(cur);
-      if (lines.length >= maxLines) return lines;
-      cur = ch;
-    } else {
-      cur = next;
+export function noiseMap() {
+  const rand = randomSequence(157);
+  const texture = paper(256, 256, c => {
+    const data = c.createImageData(256, 256);
+    for (let i = 0; i < data.data.length; i += 4) {
+      data.data[i] = rand() * 255;
+      data.data[i + 1] = rand() * 255;
+      data.data[i + 2] = rand() * 255;
+      data.data[i + 3] = 255;
     }
-  }
-  if (cur) lines.push(cur);
-  return lines;
-}
-
-export function createPlaqueTexture(
-  title: string,
-  subtitle: string,
-  accent: string,
-  detailLines: string[] = [],
-  opts: { w?: number; h?: number; bg?: string } = {},
-): THREE.CanvasTexture {
-  const w = opts.w ?? 512;
-  const h = opts.h ?? (detailLines.length > 0 ? 320 : 220);
-  const [c, ctx] = makeCanvas(w, h);
-
-  ctx.fillStyle = opts.bg ?? '#fcfbf8';
-  ctx.fillRect(0, 0, w, h);
-
-  // Subtle inner frame & accent bar
-  ctx.strokeStyle = 'rgba(24, 22, 18, 0.85)';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(10, 10, w - 20, h - 20);
-
-  ctx.fillStyle = accent;
-  ctx.fillRect(26, 26, 68, 8);
-
-  ctx.fillStyle = '#181715';
-  ctx.textBaseline = 'top';
-  ctx.font = `700 ${detailLines.length > 0 ? 52 : 54}px ${FONT_SANS}`;
-  ctx.fillText(title, 26, 48, w - 52);
-
-  ctx.fillStyle = '#56524a';
-  ctx.font = `600 24px ${FONT_MONO}`;
-  ctx.fillText(subtitle, 26, detailLines.length > 0 ? 114 : 122, w - 52);
-
-  if (detailLines.length > 0) {
-    ctx.strokeStyle = 'rgba(24, 22, 18, 0.14)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(26, 156);
-    ctx.lineTo(w - 26, 156);
-    ctx.stroke();
-
-    ctx.fillStyle = '#3c3933';
-    ctx.font = `500 22px ${FONT_SANS}`;
-    let y = 176;
-    for (const raw of detailLines.slice(0, 2)) {
-      const wrapped = wrapTextLines(ctx, `· ${raw}`, w - 52, 2);
-      for (const ln of wrapped) {
-        if (y > h - 38) break;
-        ctx.fillText(ln, 26, y, w - 52);
-        y += 32;
-      }
-    }
-  }
-
-  return finalizeTexture(c);
-}
-
-export function createRadioDialTexture(): THREE.CanvasTexture {
-  const [c, ctx] = makeCanvas(512, 180);
-  ctx.fillStyle = '#201d19';
-  ctx.fillRect(0, 0, 512, 180);
-
-  // Warm backlit gradient
-  const g = ctx.createLinearGradient(0, 0, 0, 180);
-  g.addColorStop(0, '#2e271e');
-  g.addColorStop(0.5, '#3b3022');
-  g.addColorStop(1, '#1d1914');
-  ctx.fillStyle = g;
-  ctx.fillRect(8, 8, 496, 164);
-
-  // Scale line
-  ctx.strokeStyle = 'rgba(245, 198, 120, 0.45)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(36, 98);
-  ctx.lineTo(476, 98);
-  ctx.stroke();
-
-  // Ticks and FM numbers
-  const labels = ['88', '92', '96', '100', '104', '108'];
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  for (let i = 0; i <= 20; i++) {
-    const x = 36 + (i / 20) * 440;
-    const major = i % 4 === 0;
-    ctx.strokeStyle = major ? '#f7d188' : 'rgba(247, 209, 136, 0.42)';
-    ctx.lineWidth = major ? 3 : 1.5;
-    ctx.beginPath();
-    ctx.moveTo(x, major ? 66 : 80);
-    ctx.lineTo(x, major ? 116 : 104);
-    ctx.stroke();
-    if (major) {
-      ctx.fillStyle = '#fce5b3';
-      ctx.font = `700 22px ${FONT_MONO}`;
-      ctx.fillText(labels[i / 4], x, 42);
-    }
-  }
-
-  ctx.fillStyle = '#e6aa4b';
-  ctx.font = `600 18px ${FONT_MONO}`;
-  ctx.fillText('LAUGH FM · STEREO · 5,194 CORPUS', 256, 144);
-
-  return finalizeTexture(c);
-}
-
-export function createRssScreenTexture(): THREE.CanvasTexture {
-  const [c, ctx] = makeCanvas(512, 340);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, 512, 340);
-
-  // Header bar
-  ctx.fillStyle = '#f2efe8';
-  ctx.fillRect(0, 0, 512, 38);
-  ctx.fillStyle = '#1d5bff';
-  ctx.fillRect(16, 11, 16, 16);
-  ctx.fillStyle = '#181715';
-  ctx.font = `700 16px ${FONT_MONO}`;
-  ctx.fillText('chrome-rss · 3-Pane Reader', 42, 25);
-
-  // Sidebar feeds
-  ctx.fillStyle = '#faf8f3';
-  ctx.fillRect(0, 38, 136, 302);
-  ctx.strokeStyle = 'rgba(24,22,18,0.12)';
-  ctx.strokeRect(136, 38, 1, 302);
-  const feeds = ['Design Eng  12', 'Hacker News 19', 'AI Weekly    5', 'Node Blog    2'];
-  feeds.forEach((f, i) => {
-    if (i === 0) {
-      ctx.fillStyle = 'rgba(29, 91, 255, 0.12)';
-      ctx.fillRect(8, 56 + i * 38, 120, 28);
-    }
-    ctx.fillStyle = i === 0 ? '#1d5bff' : '#56524a';
-    ctx.font = `600 13px ${FONT_MONO}`;
-    ctx.fillText(f, 14, 75 + i * 38);
+    c.putImageData(data, 0, 0);
   });
-
-  // Bilingual reading body
-  ctx.fillStyle = '#1d5bff';
-  ctx.fillRect(156, 56, 82, 20);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = `700 11px ${FONT_SANS}`;
-  ctx.fillText('AI 双语对照', 166, 70);
-
-  ctx.fillStyle = '#181715';
-  ctx.font = `700 22px ${FONT_SANS}`;
-  ctx.fillText('设计有手感的界面', 156, 108);
-  ctx.fillStyle = '#56524a';
-  ctx.font = `500 14px ${FONT_SANS}`;
-  ctx.fillText('Designing Tactile Interfaces', 156, 134);
-
-  const lines = [
-    'Good tools disappear under your fingers.',
-    '趁手的工具会在指尖隐身，只留下顺滑节奏。',
-    '① Local IndexedDB 消除加载等待',
-    '② 三栏快捷键把阅读变成肌肉记忆',
-    '③ 多服务商测速容错 · 自动无缝切换',
-  ];
-  ctx.font = `500 14px ${FONT_SANS}`;
-  lines.forEach((ln, i) => {
-    ctx.fillStyle = i % 2 === 0 ? '#68635b' : '#181715';
-    ctx.fillText(ln, 156, 174 + i * 28);
-  });
-
-  return finalizeTexture(c);
+  texture.colorSpace = THREE.NoColorSpace;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.anisotropy = 1;
+  return texture;
 }
 
-export function createScantronTexture(): THREE.CanvasTexture {
-  const [c, ctx] = makeCanvas(512, 384);
-  ctx.fillStyle = '#fcfbf6';
-  ctx.fillRect(0, 0, 512, 384);
-
-  // Exam sheet red margin & header
-  ctx.strokeStyle = 'rgba(217, 72, 38, 0.45)';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(18, 18, 476, 348);
-
-  ctx.fillStyle = '#181715';
-  ctx.font = `700 26px ${FONT_MONO}`;
-  ctx.fillText('CCDV-F · CLAUDE CERT', 38, 60);
-  ctx.fillStyle = '#a93216';
-  ctx.font = `700 22px ${FONT_SANS}`;
-  ctx.fillText('151 题模拟答题卡', 38, 94);
-
-  const rows = [
-    { label: '01  CI 无头运行参数', ans: 1 },
-    { label: '02  Skill 隔离上下文', ans: 2 },
-    { label: '03  400 错误不重试', ans: 2 },
-    { label: '04  独立实例代码审查', ans: 0 },
-  ];
-  const letters = ['A', 'B', 'C', 'D'];
-  rows.forEach((row, r) => {
-    const y = 148 + r * 54;
-    ctx.fillStyle = '#2b2926';
-    ctx.font = `600 18px ${FONT_SANS}`;
-    ctx.fillText(row.label, 38, y);
-
-    letters.forEach((lt, li) => {
-      const cx = 290 + li * 48;
-      ctx.beginPath();
-      ctx.arc(cx, y - 6, 15, 0, Math.PI * 2);
-      if (li === row.ans) {
-        ctx.fillStyle = '#262421';
-        ctx.fill();
-        ctx.fillStyle = '#fcfbf6';
-      } else {
-        ctx.strokeStyle = '#68635b';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.fillStyle = '#68635b';
+// Each ridge has its own silhouette and a wash that disappears into the mist.
+export function landscape() {
+  const random = randomSequence(85);
+  return paper(2048, 1024, c => {
+    const sky = c.createLinearGradient(0, 0, 0, 950);
+    sky.addColorStop(0, '#b8c6c5');
+    sky.addColorStop(.56, '#fff6e2');
+    sky.addColorStop(1, '#fffdef');
+    c.fillStyle = sky;
+    c.fillRect(0, 0, 2048, 1024);
+    for (let layer = 0; layer < 6; layer++) {
+      c.beginPath();
+      c.moveTo(0, 1024);
+      const waves = Array.from({ length: 9 }, () => random() * 6.28);
+      for (let x = 0; x <= 2048; x++) {
+        let y = 731 + 46 * layer - Math.abs(x - 1024) * .17;
+        waves.forEach((phase, i) => {
+          y += Math.sin((x / 96) * 2.14 ** i + phase) * 60 * .51 ** i;
+        });
+        c.lineTo(x, y - random() * 4);
       }
-      ctx.font = `700 15px ${FONT_MONO}`;
-      ctx.textAlign = 'center';
-      ctx.fillText(lt, cx, y - 1);
-      ctx.textAlign = 'left';
+      c.lineTo(2048, 1024);
+      const haze = c.createLinearGradient(0, 575 + 58 * layer, 0, 793 + layer * 54);
+      haze.addColorStop(0, ['#e8ddd0', '#c1c3b9', '#99aaa6', '#88938b', '#586763', '#384643'][layer]);
+      haze.addColorStop(1, '#f6f0dd');
+      c.fillStyle = haze;
+      c.fill();
+    }
+  });
+}
+
+export function yearScroll(group: ArchiveYearSummary) {
+  return paper(512, 1344, c => {
+    c.fillStyle = '#fff5dc';
+    c.fillRect(0, 0, 512, 1344);
+    c.fillStyle = '#292820';
+    c.font = '176px ' + BOOK;
+    c.textAlign = 'center';
+    c.fillText(group.year, 256, 285);
+    c.fillStyle = '#ad4d2c';
+    c.fillRect(236, 358, 40, 40);
+    c.fillStyle = '#393128';
+    c.font = '24px ' + FONT_MONO;
+    c.fillText(group.count + '   /   NOTES', 256, 1182);
+    c.fillRect(48, 1110, 416, 2);
+    c.font = '26px ' + BOOK;
+    group.posts.slice(0, 8).forEach((post, i) => {
+      const title = post.title.replace(/^\[原\]\s*/, '');
+      c.fillText(title.length > 14 ? title.slice(0, 13) + '…' : title, 256, 533 + i * 65, 416);
     });
   });
-
-  // Red grading checkmark stamp
-  ctx.strokeStyle = '#d94826';
-  ctx.lineWidth = 6;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.moveTo(418, 50);
-  ctx.lineTo(436, 72);
-  ctx.lineTo(470, 32);
-  ctx.stroke();
-
-  return finalizeTexture(c);
 }
 
-export function createSiftCardTexture(title: string, tag: string, tone: string): THREE.CanvasTexture {
-  const [c, ctx] = makeCanvas(384, 168);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, 384, 168);
+export function radioFace() {
+  return paper(1536, 672, c => {
+    c.fillStyle = '#e5d9bd';
+    c.fillRect(0, 0, 1536, 672);
+    for (let y = -16; y <= 16; y++) {
+      for (let x = -16; x <= 16; x++) {
+        if (Math.hypot(x, y) > 15.8) continue;
+        c.beginPath();
+        c.arc(366 + x * 17.4, 336 + y * 17.4, 6.1, 0, Math.PI * 2);
+        c.fillStyle = '#332a20';
+        c.fill();
+      }
+    }
+    c.fillStyle = '#28231e';
+    c.font = 'italic 58px ' + BOOK;
+    c.fillText('Laugh', 743, 106);
+    c.font = '24px ' + FONT_MONO;
+    c.fillText('M   /   01      FM', 1143, 94);
+    const glass = c.createLinearGradient(0, 159, 0, 339);
+    glass.addColorStop(0, '#191b19');
+    glass.addColorStop(.7, '#504638');
+    glass.addColorStop(1, '#211e1d');
+    c.fillStyle = glass;
+    c.fillRect(742, 158, 705, 177);
+    c.fillStyle = '#ffdfa3';
+    for (let i = 0; i <= 100; i++) {
+      const x = 780 + i * 6.27;
+      c.fillRect(x, 188, 2, i % 10 === 0 ? 48 : i % 5 === 0 ? 31 : 18);
+      if (i % 20 === 0) c.fillText(String(88 + i / 5), x - 17, 290);
+    }
+    c.fillStyle = '#504032';
+    c.fillText('VOL', 744, 549);
+    c.fillText('TUNE', 1336, 549);
+  });
+}
 
-  // Left color edge & border
-  ctx.fillStyle = tone;
-  ctx.fillRect(0, 0, 14, 168);
-  ctx.strokeStyle = 'rgba(24, 22, 18, 0.25)';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(2, 2, 380, 164);
+export function quotaDisplay() {
+  return paper(768, 400, c => {
+    c.fillStyle = '#13201d';
+    c.fillRect(0, 0, 768, 400);
+    c.fillStyle = '#add9ba';
+    c.font = '22px ' + FONT_MONO;
+    c.fillText('llm-usage         /      LOCAL       05', 44, 55);
+    ['CLAUDE', 'CODEX', 'KIMI', 'GLM', 'GROK'].forEach((name, i) => {
+      const percent = [68, 41, 24, 53, 15][i];
+      const y = 125 + i * 55;
+      c.fillStyle = '#c0e6c0';
+      c.fillText(name, 44, y);
+      c.fillText(percent + '%', 656, y);
+      for (let j = 0; j < 40; j++) {
+        c.fillStyle = j < percent * .4 ? '#b5dfaf' : '#2d403c';
+        c.fillRect(186 + j * 11, y - 20, 7, 19);
+      }
+    });
+    c.fillStyle = '#0c1d1a44';
+    for (let i = 0; i < 400; i += 4) c.fillRect(0, i, 768, 1);
+  });
+}
 
-  // Tag badge
-  ctx.fillStyle = tone;
-  ctx.fillRect(32, 26, 118, 32);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = `700 18px ${FONT_SANS}`;
-  ctx.fillText(tag, 46, 48);
-
-  // Tab title
-  ctx.fillStyle = '#181715';
-  ctx.font = `700 24px ${FONT_SANS}`;
-  ctx.fillText(title, 32, 102, 324);
-
-  ctx.fillStyle = '#68635b';
-  ctx.font = `500 16px ${FONT_MONO}`;
-  ctx.fillText('Chrome Native Tab Group', 32, 138);
-
-  return finalizeTexture(c);
+export function folio(variant: number) {
+  return paper(512, 704, c => {
+    c.fillStyle = ['#f7efd9', '#b65031', '#abc0be', '#f1dfc3', '#f9f3e4'][variant];
+    c.fillRect(0, 0, 512, 704);
+    c.fillStyle = variant === 1 ? '#fff7dc' : '#292924';
+    c.font = 'italic 110px ' + BOOK;
+    c.fillText(['Feed', 'I', 'II', 'Sift', 'Sheet'][variant], 38, 145);
+    c.fillRect(42, 207, 428, 2);
+    c.font = '22px ' + FONT_MONO;
+    c.fillText(['chrome-rss', 'Archive', 'Later', 'Keep   /   03', 'Claude   /   2B'][variant], 40, 255);
+    const rand = randomSequence(273);
+    if (variant === 0) {
+      c.fillStyle = '#314749';
+      c.fillRect(42, 289, 428, 181);
+      c.fillStyle = '#dc643f';
+      c.beginPath();
+      c.arc(312, 375, 58, 0, 2 * Math.PI);
+      c.fill();
+      for (let k = 0; k < 2; k++) {
+        for (let i = 0; i < 11; i++) c.fillRect(42 + k * 220, 503 + i * 13, 120 + rand() * 82, 3);
+      }
+    } else if (variant === 4) {
+      c.lineWidth = 2;
+      for (let i = 0; i < 8; i++) {
+        const y = 309 + 44 * i;
+        c.fillText('0' + (i + 1), 42, y + 7);
+        const answer = Math.floor(rand() * 4);
+        for (let j = 0; j < 4; j++) {
+          c.beginPath();
+          c.ellipse(139 + j * 86, y, 23, 12, 0, 0, Math.PI * 2);
+          if (j === answer) c.fill();
+          else c.stroke();
+        }
+      }
+    } else {
+      c.lineWidth = 2;
+      for (let i = 0; i < 23; i++) {
+        c.beginPath();
+        c.arc(263, 455 + i * 4.4, 130 - i * 2, 0, Math.PI * 2);
+        c.stroke();
+      }
+    }
+  });
 }
 
 export interface LiveCanvasTexture {
@@ -429,91 +202,19 @@ export interface LiveCanvasTexture {
   update: (t: number, dt: number) => void;
 }
 
-export function createLlmTerminalController(): LiveCanvasTexture {
-  const [c, ctx] = makeCanvas(512, 340);
-  const texture = finalizeTexture(c);
-
-  const providers = [
-    { name: 'Claude', base: 68, color: '#39d387', meta: '5h 滚动' },
-    { name: 'Codex ', base: 41, color: '#4c8dff', meta: '周额度 ' },
-    { name: 'Kimi  ', base: 24, color: '#48b8a0', meta: '三道闸 ' },
-    { name: 'GLM   ', base: 53, color: '#f0a642', meta: '本机直查' },
-    { name: 'Grok  ', base: 15, color: '#a2a7a3', meta: '按需开关' },
-  ];
-
-  let lastRedraw = -1;
-  function draw(t: number) {
-    ctx.fillStyle = '#17191c';
-    ctx.fillRect(0, 0, 512, 340);
-
-    // Window dots
-    ['#ff5f57', '#febc2e', '#28c840'].forEach((col, i) => {
-      ctx.fillStyle = col;
-      ctx.beginPath();
-      ctx.arc(26 + i * 20, 24, 6, 0, Math.PI * 2);
-      ctx.fill();
-    });
-    ctx.fillStyle = '#9aa39e';
-    ctx.font = `600 16px ${FONT_MONO}`;
-    ctx.fillText('llm-usage --watch  (LOCAL ONLY)', 98, 30);
-
-    ctx.strokeStyle = 'rgba(255,255,255,0.09)';
-    ctx.beginPath();
-    ctx.moveTo(18, 48);
-    ctx.lineTo(494, 48);
-    ctx.stroke();
-
-    providers.forEach((p, i) => {
-      const y = 78 + i * 48;
-      const pct = Math.max(8, Math.min(96, Math.round(p.base + Math.sin(t * 1.4 + i * 1.15) * 6)));
-      ctx.fillStyle = '#eef2ef';
-      ctx.font = `700 20px ${FONT_MONO}`;
-      ctx.fillText(p.name, 26, y + 14);
-
-      ctx.fillStyle = 'rgba(255,255,255,0.12)';
-      ctx.fillRect(126, y, 256, 16);
-      ctx.fillStyle = p.color;
-      ctx.fillRect(126, y, (256 * pct) / 100, 16);
-
-      ctx.fillStyle = '#dfe5e1';
-      ctx.font = `700 19px ${FONT_MONO}`;
-      ctx.fillText(`${pct}%`, 398, y + 14);
-      ctx.fillStyle = '#7e8883';
-      ctx.font = `500 14px ${FONT_SANS}`;
-      ctx.fillText(p.meta, 444, y + 13);
-    });
-
-    ctx.fillStyle = '#68d391';
-    ctx.font = `500 14px ${FONT_MONO}`;
-    ctx.fillText('$ npx @michaelooo/llm-usage  ▌', 26, 318);
-    texture.needsUpdate = true;
-  }
-
-  draw(0);
-  return {
-    texture,
-    update(t: number) {
-      if (Math.abs(t - lastRedraw) > 0.14) {
-        lastRedraw = t;
-        draw(t);
-      }
-    },
-  };
-}
-
 export function createTankLcdController(): LiveCanvasTexture {
-  const [c, ctx] = makeCanvas(320, 224);
-  const texture = finalizeTexture(c);
+  const texture = paper(320, 224, () => {});
+  const ctx = texture.image.getContext('2d')!;
 
   let tankX = 160;
   let dir = 1;
   let fireTimer = 0;
   let score = 0;
   let shells: Array<{ x: number; y: number }> = [];
-  let bricks: Array<{ x: number; y: number; alive: boolean }> = [];
+  const bricks: Array<{ x: number; y: number; alive: boolean }> = [];
 
   function resetBricks() {
-    bricks = [];
+    bricks.length = 0;
     for (let r = 0; r < 3; r++) {
       for (let col = 0; col < 7; col++) {
         bricks.push({ x: 24 + col * 40, y: 26 + r * 24, alive: true });
