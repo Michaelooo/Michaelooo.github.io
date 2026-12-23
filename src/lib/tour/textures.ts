@@ -129,27 +129,171 @@ export function radioFace() {
   });
 }
 
-export function quotaDisplay() {
-  return paper(768, 400, c => {
+export function createQuotaDisplayController() {
+  const texture = paper(768, 400, () => {});
+  const c = texture.image.getContext('2d')!;
+  const providers = [
+    { name: 'CLAUDE', pct: 68, note: '5h 滚动 · 1h42m 后回满' },
+    { name: 'CODEX', pct: 41, note: '周额度池 · 余量充裕' },
+    { name: 'KIMI', pct: 24, note: '5h/周/月三闸 · 低负载' },
+    { name: 'GLM', pct: 53, note: '套餐端点 · 本地脱敏' },
+    { name: 'GROK', pct: 15, note: '按需启用 · 热重载' },
+  ];
+  let active = 0;
+  function paint() {
     c.fillStyle = '#13201d';
     c.fillRect(0, 0, 768, 400);
     c.fillStyle = '#add9ba';
     c.font = '22px ' + FONT_MONO;
     c.fillText('llm-usage         /      LOCAL       05', 44, 55);
-    ['CLAUDE', 'CODEX', 'KIMI', 'GLM', 'GROK'].forEach((name, i) => {
-      const percent = [68, 41, 24, 53, 15][i];
-      const y = 125 + i * 55;
-      c.fillStyle = '#c0e6c0';
-      c.fillText(name, 44, y);
-      c.fillText(percent + '%', 656, y);
+    providers.forEach((p, i) => {
+      const y = 122 + i * 52;
+      const isSel = i === active;
+      if (isSel) {
+        c.fillStyle = 'rgba(173, 217, 186, 0.14)';
+        c.fillRect(30, y - 28, 708, 40);
+      }
+      c.fillStyle = isSel ? '#e4ffe2' : '#96bfa0';
+      c.fillText(isSel ? '> ' + p.name : p.name, 42, y);
+      c.fillText(p.pct + '%', 656, y);
       for (let j = 0; j < 40; j++) {
-        c.fillStyle = j < percent * .4 ? '#b5dfaf' : '#2d403c';
-        c.fillRect(186 + j * 11, y - 20, 7, 19);
+        c.fillStyle = j < p.pct * .4 ? (isSel ? '#d6ffc8' : '#80b08a') : '#2a3c38';
+        c.fillRect(194 + j * 11, y - 19, 7, 18);
       }
     });
+    c.fillStyle = '#92b89a';
+    c.font = '18px ' + FONT_MONO;
+    c.fillText(providers[active].note, 44, 378);
     c.fillStyle = '#0c1d1a44';
     for (let i = 0; i < 400; i += 4) c.fillRect(0, i, 768, 1);
-  });
+    texture.needsUpdate = true;
+  }
+  paint();
+  return {
+    texture,
+    cycle() {
+      active = (active + 1) % providers.length;
+      paint();
+      return providers[active];
+    },
+  };
+}
+
+export function createRssFolioController() {
+  const texture = paper(512, 704, () => {});
+  const c = texture.image.getContext('2d')!;
+  const modes = [
+    { label: '原文', title: 'Feed', sub: 'chrome-rss  /  ORIGINAL', accent: '#314749', dot: '#dc643f' },
+    { label: 'AI 摘要', title: 'Brief', sub: 'chrome-rss  /  SUMMARY', accent: '#27443d', dot: '#c89b4b' },
+    { label: '双语对照', title: 'Pair', sub: 'chrome-rss  /  BILINGUAL', accent: '#2e3e58', dot: '#b65031' },
+  ];
+  let idx = 0;
+  function paint() {
+    const m = modes[idx];
+    c.fillStyle = '#f7efd9';
+    c.fillRect(0, 0, 512, 704);
+    c.fillStyle = '#292924';
+    c.font = 'italic 104px ' + BOOK;
+    c.fillText(m.title, 38, 145);
+    c.fillRect(42, 207, 428, 2);
+    c.font = '21px ' + FONT_MONO;
+    c.fillText(m.sub, 40, 255);
+    c.fillStyle = m.accent;
+    c.fillRect(42, 289, 428, 181);
+    c.fillStyle = m.dot;
+    c.beginPath();
+    c.arc(idx === 1 ? 168 : 312, 375, 58, 0, 2 * Math.PI);
+    c.fill();
+    c.fillStyle = '#292924';
+    const rand = randomSequence(273 + idx * 17);
+    if (idx === 1) {
+      for (let i = 0; i < 3; i++) {
+        c.fillStyle = '#b65031';
+        c.fillRect(42, 512 + i * 48, 12, 12);
+        c.fillStyle = '#292924';
+        c.fillRect(68, 515 + i * 48, 360 - i * 40, 6);
+        c.fillRect(68, 531 + i * 48, 280 - i * 24, 4);
+      }
+    } else if (idx === 2) {
+      for (let i = 0; i < 7; i++) {
+        c.fillStyle = '#5c554b';
+        c.fillRect(42, 505 + i * 25, 192, 4);
+        c.fillStyle = '#292924';
+        c.fillRect(268, 505 + i * 25, 198, 5);
+      }
+    } else {
+      for (let k = 0; k < 2; k++) {
+        for (let i = 0; i < 11; i++) c.fillRect(42 + k * 220, 503 + i * 13, 120 + rand() * 82, 3);
+      }
+    }
+    texture.needsUpdate = true;
+  }
+  paint();
+  return {
+    texture,
+    cycle() {
+      idx = (idx + 1) % modes.length;
+      paint();
+      return { label: modes[idx].label };
+    },
+  };
+}
+
+export function createCertSheetController() {
+  const texture = paper(512, 704, () => {});
+  const c = texture.image.getContext('2d')!;
+  const praises = [
+    '稳，这题是送分题。',
+    'context: fork 隔离得干净。',
+    '400 不重试，细节到位。',
+    '独立审查，满分通关。',
+  ];
+  const answers = [1, 2, 2, 0, 1, 3, 2, 0];
+  let filled = 4;
+  function paint() {
+    c.fillStyle = '#f9f3e4';
+    c.fillRect(0, 0, 512, 704);
+    c.fillStyle = '#292924';
+    c.font = 'italic 110px ' + BOOK;
+    c.fillText('Sheet', 38, 145);
+    c.fillRect(42, 207, 428, 2);
+    c.font = '22px ' + FONT_MONO;
+    c.fillText('Claude   /   2B', 40, 255);
+    c.lineWidth = 2;
+    for (let i = 0; i < 8; i++) {
+      const y = 309 + 44 * i;
+      c.fillStyle = '#292924';
+      c.fillText('0' + (i + 1), 42, y + 7);
+      const isMarked = i < filled;
+      for (let j = 0; j < 4; j++) {
+        c.beginPath();
+        c.ellipse(139 + j * 86, y, 23, 12, 0, 0, Math.PI * 2);
+        if (isMarked && j === answers[i]) c.fill();
+        else c.stroke();
+      }
+      if (isMarked) {
+        c.strokeStyle = '#b7371e';
+        c.lineWidth = 3;
+        c.beginPath();
+        c.moveTo(436, y - 2);
+        c.lineTo(446, y + 8);
+        c.lineTo(466, y - 10);
+        c.stroke();
+        c.strokeStyle = '#292924';
+        c.lineWidth = 2;
+      }
+    }
+    texture.needsUpdate = true;
+  }
+  paint();
+  return {
+    texture,
+    markNext() {
+      filled = filled >= 8 ? 1 : filled + 1;
+      paint();
+      return { qNum: filled, praise: praises[(filled - 1) % praises.length] };
+    },
+  };
 }
 
 export function folio(variant: number) {
@@ -200,6 +344,7 @@ export function folio(variant: number) {
 export interface LiveCanvasTexture {
   texture: THREE.CanvasTexture;
   update: (t: number, dt: number) => void;
+  fireManual: () => number;
 }
 
 export function createTankLcdController(): LiveCanvasTexture {
@@ -301,6 +446,11 @@ export function createTankLcdController(): LiveCanvasTexture {
       shells = shells.filter((s) => s.y > -20);
       if (bricks.every((b) => !b.alive)) resetBricks();
       render();
+    },
+    fireManual() {
+      shells.push({ x: tankX, y: 152 });
+      render();
+      return score;
     },
   };
 }

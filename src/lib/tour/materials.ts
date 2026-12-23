@@ -29,7 +29,7 @@ export function turned(
   parent: THREE.Object3D, mat: THREE.Material, r: number, h: number,
   x: number, y: number, z: number, foot = r,
 ) {
-  return solid(parent, new THREE.CylinderGeometry(r, foot, h, r > .15 ? 80 : 32), mat, x, y, z);
+  return solid(parent, new THREE.CylinderGeometry(r, foot, h, r > .15 ? 44 : 22), mat, x, y, z);
 }
 
 export function enamel(color: number, shine = 25, specular = 0x39332a) {
@@ -144,6 +144,7 @@ const waterShader = /* glsl */ `
   uniform sampler2D reflection, grain;
   uniform float time, dusk;
   uniform vec2 resolution;
+  uniform vec4 ripples[4];
   varying vec3 p, n;
   void main() {
     vec2 uv = gl_FragCoord.xy / resolution;
@@ -154,10 +155,25 @@ const waterShader = /* glsl */ `
     float fresnel = pow(1.-abs(normalize(cameraPosition-p).y),3.);
     float creek = 1.-smoothstep(11.35,11.72,p.z);
     vec2 shift = w * vec2(.003,.024) * (.23+.77*creek);
+    float crest = 0.;
+    for (int i = 0; i < 4; i++) {
+      float age = time - ripples[i].z;
+      if (age > 0. && age < 3.6) {
+        vec2 delta = p.xz - ripples[i].xy;
+        float d = length(delta);
+        float front = d - age * 2.5;
+        float env = exp(-front * front * 1.45) * exp(-d * .22) * exp(-age * .92) * ripples[i].w;
+        float wave = sin(front * 9.5) * env;
+        vec2 dir = delta / max(d, .001);
+        shift += dir * wave * .018;
+        crest += max(0., wave) * 1.35;
+      }
+    }
     vec3 mirror = texture2D(reflection,clamp(uv+shift,.002,.998)).rgb;
     vec3 bed = mix(vec3(.075,.119,.113),vec3(.027,.044,.061),dusk);
     vec3 color = mix(bed,mirror,.44+.43*fresnel);
     color += vec3(.074,.065,.047) * smoothstep(.34,.69,w.g);
+    color += mix(vec3(.24,.21,.16),vec3(.26,.18,.11),dusk) * crest;
     color *= 1.-.42*exp(-abs(abs(p.x)-3.68)*2.4);
     gl_FragColor = vec4(color,1.);
     #include <colorspace_fragment>
@@ -165,40 +181,85 @@ const waterShader = /* glsl */ `
 `;
 
 export function daylight() {
+  const ripples = Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, -99, 0));
+  let rippleSlot = 0;
+  let lastRippleTime = -99;
   const common = { grain: { value: noiseMap() }, time: { value: 0 }, dusk: { value: 0 } };
-  function stone(color: number, kind = 0) {
+  function stone(color: number, kind = 0, doubleSided = false) {
     return new THREE.ShaderMaterial({
       uniforms: { ...common, lime: { value: new THREE.Color(color) }, surface: { value: kind } },
-      vertexShader, fragmentShader: stoneShader, side: THREE.DoubleSide,
+      vertexShader,
+      fragmentShader: stoneShader,
+      side: doubleSided ? THREE.DoubleSide : THREE.FrontSide,
     });
   }
 
-  // One half-resolution planar reflection for the whole water court. An RGBA8
-  // target also works on phones without floating-point color attachments.
+  // Adaptive planar reflection target: cached sizing + tighter cap on touch devices.
+  const isCoarse = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
   const target = new THREE.WebGLRenderTarget(1, 1);
+  let lastTargetW = 1;
+  let lastTargetH = 1;
   const resolution = new THREE.Vector2();
   const mirror = new THREE.PerspectiveCamera();
+  const waterBounds = new THREE.Box3(
+    new THREE.Vector3(-4, -0.05, -12.5),
+    new THREE.Vector3(4, 0.05, 12.2),
+  );
   const water = new THREE.Mesh(new THREE.PlaneGeometry(8, 36), new THREE.ShaderMaterial({
-    uniforms: { ...common, reflection: { value: target.texture }, resolution: { value: resolution } },
-    vertexShader, fragmentShader: waterShader,
+    uniforms: {
+      ...common,
+      reflection: { value: target.texture },
+      resolution: { value: resolution },
+      ripples: { value: ripples },
+    },
+    vertexShader,
+    fragmentShader: waterShader,
   }));
   water.rotation.x = -Math.PI / 2;
   water.position.z = -6;
 
-  function reflect(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
+  function triggerRipple(x: number, z: number, strength = 1) {
+    const t = common.time.value;
+    ripples[rippleSlot].set(x, z, t, strength);
+    rippleSlot = (rippleSlot + 1) % ripples.length;
+    lastRippleTime = t;
+  }
+
+  function hasActiveRipple() {
+    const t = common.time.value;
+    return t >= lastRippleTime && t - lastRippleTime < 3.6;
+  }
+
+  function reflect(
+    renderer: THREE.WebGLRenderer,
+    scene: THREE.Scene,
+    camera: THREE.PerspectiveCamera,
+    beforeReflect?: () => void,
+    afterReflect?: () => void,
+  ) {
     renderer.getDrawingBufferSize(resolution);
-    const ratio = Math.min(.65, 940 / Math.max(resolution.x, resolution.y));
-    target.setSize(Math.ceil(resolution.x * ratio), Math.ceil(resolution.y * ratio));
+    const maxDim = isCoarse ? 440 : 640;
+    const maxRatio = isCoarse ? 0.42 : 0.50;
+    const ratio = Math.min(maxRatio, maxDim / Math.max(resolution.x, resolution.y, 1));
+    const tw = Math.max(1, Math.ceil(resolution.x * ratio));
+    const th = Math.max(1, Math.ceil(resolution.y * ratio));
+    if (tw !== lastTargetW || th !== lastTargetH) {
+      target.setSize(tw, th);
+      lastTargetW = tw;
+      lastTargetH = th;
+    }
     mirror.copy(camera, false);
     mirror.position.y *= -1;
     mirror.rotation.x *= -1;
     mirror.projectionMatrix.elements[9] *= -1;
     water.visible = false;
+    beforeReflect?.();
     renderer.setRenderTarget(target);
     renderer.render(scene, mirror);
     renderer.setRenderTarget(null);
+    afterReflect?.();
     water.visible = true;
   }
 
-  return { stone, water, reflect, ...common };
+  return { stone, water, waterBounds, reflect, triggerRipple, hasActiveRipple, ...common };
 }

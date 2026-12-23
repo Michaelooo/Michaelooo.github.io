@@ -92,8 +92,42 @@
   pointer-events: auto;
   border-radius: 40px;
   background: #faf7efdb;
-  backdrop-filter: blur(15px);
+  backdrop-filter: blur(10px);
   box-shadow: 0 4px 24px #2d201217, inset 0 0 0 1px #fff7;
+}
+
+@media (pointer: coarse) {
+  .tour-topbar > *,
+  #tour-enter-btn,
+  #tour-hud:not([hidden]) {
+    backdrop-filter: none;
+    background: #faf7eff0;
+  }
+}
+
+.tour-whisper {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: calc(var(--foot) + 64px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(540px, calc(100vw - 32px));
+  padding: 8px 16px;
+  border-radius: 18px;
+  background: #faf7eff0;
+  color: #252520;
+  font: 13px/1.5 var(--book);
+  letter-spacing: .02em;
+  text-align: center;
+  box-shadow: 0 8px 30px #24190c1f, inset 0 0 0 1px #fff9;
+  pointer-events: none;
+  opacity: 0;
+}
+.tour-whisper[hidden] { display: none; }
+.tour-whisper.is-visible { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .tour-whisper { transition: opacity .24s ease; }
 }
 
 .tour-topbar > * { height: 44px; min-width: 44px; }
@@ -334,7 +368,7 @@
 .tour-slip-paper { padding: 22px 8px; }
 .tour-slip-text { font: 22px/1.7 var(--font-serif); }
 .tour-switches { justify-content: space-between; }
-.tour-switches button { flex: 1; padding: 9px 4px; }
+.tour-switches button { flex: 1; padding: 9px 4px; font-size: 12.5px; white-space: nowrap; }
 
 .tour-map {
   margin-block: 22px;

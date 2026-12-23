@@ -14,7 +14,7 @@ function arch(width: number, spring: number, radius: number, height: number, dep
   wall.lineTo(width / 2, height);
   wall.lineTo(-width / 2, height);
   wall.closePath();
-  return new THREE.ExtrudeGeometry(wall, { depth, bevelEnabled: false, curveSegments: 48 });
+  return new THREE.ExtrudeGeometry(wall, { depth, bevelEnabled: false, curveSegments: 28 });
 }
 
 function moonGate(scene: THREE.Scene, limestone: THREE.Material, brass: THREE.Material) {
@@ -28,9 +28,9 @@ function moonGate(scene: THREE.Scene, limestone: THREE.Material, brass: THREE.Ma
   aperture.absarc(0, 4.55, 4.46, 0, Math.PI * 2, true);
   wall.holes.push(aperture);
   solid(scene, new THREE.ExtrudeGeometry(wall, {
-    depth: 1.02, bevelEnabled: false, curveSegments: 96,
+    depth: 1.02, bevelEnabled: false, curveSegments: 56,
   }), limestone, 0, 0, -12.23);
-  solid(scene, new THREE.TorusGeometry(4.5, .021, 10, 192), brass, 0, 4.55, -11.19);
+  solid(scene, new THREE.TorusGeometry(4.5, .021, 8, 96), brass, 0, 4.55, -11.19);
   const hills = new THREE.MeshBasicMaterial({ map: landscape(), fog: false });
   solid(scene, new THREE.PlaneGeometry(36, 18), hills, 0, 8.45, -29);
 
@@ -38,17 +38,25 @@ function moonGate(scene: THREE.Scene, limestone: THREE.Material, brass: THREE.Ma
   const lacquer = enamel(0xd4411f, 22, 0x572414);
   lacquer.emissive.setHex(0x701408);
   const orb = place(scene, new THREE.Group(), 0, 4.04, -7.45);
-  const lathe = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 72), lacquer, 89);
+  orb.userData.sunOrb = true;
+  const lathe = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 36), lacquer, 55);
   const matrix = new THREE.Matrix4();
   for (let i = 0; i < lathe.count; i++) {
-    const u = (i - 44) / 44.5;
+    const u = (i - 27) / 27.5;
     const r = 1.41 * Math.sqrt(1 - u * u);
-    lathe.setMatrixAt(i, matrix.makeScale(r, .028, r).setPosition(0, u * 1.41, 0));
+    lathe.setMatrixAt(i, matrix.makeScale(r, .042, r).setPosition(0, u * 1.41, 0));
   }
   orb.add(lathe);
+  // Generous invisible sphere hitbox makes tapping the suspended sun effortless on mobile
+  const hitbox = new THREE.Mesh(
+    new THREE.SphereGeometry(1.65, 12, 10),
+    new THREE.MeshBasicMaterial({ visible: false }),
+  );
+  hitbox.userData.sunOrb = true;
+  orb.add(hitbox);
   turned(scene, brass, .011, 9.4, 0, 5.42, -7.45);
   turned(scene, brass, .048, .65, 0, 1, -7.45);
-  return { orb, hills };
+  return { orb, lacquer, hills };
 }
 
 // One folded leaf for each article. Shared geometry keeps the whole suspended
@@ -75,20 +83,35 @@ function mobile(scene: THREE.Scene, count: number) {
     const size = .23 + rand() * .29;
     if (i % 6 === 0) pages.setColorAt(i, new THREE.Color(0xc78d43));
     else pages.setColorAt(i, new THREE.Color(0xfffbed));
-    return { x, y, z, size, phase: rand() * 6.28 };
+    return { x, y, z, size, phase: rand() * 6.28, dirX: Math.cos(t), dirZ: Math.sin(t) };
   });
   const pose = new THREE.Object3D();
+  let gust = 0;
   scene.add(pages);
-  return (time: number) => {
-    leaves.forEach(({ x, y, z, size, phase }, i) => {
-      const wind = time * .51 + phase;
-      pose.position.set(x, y + Math.sin(wind) * .11, z);
-      pose.rotation.set(.5 * Math.sin(wind), phase + time * .13, .75 * Math.sin(phase + .26 * time));
-      pose.scale.setScalar(size);
-      pose.updateMatrix();
-      pages.setMatrixAt(i, pose.matrix);
-    });
-    pages.instanceMatrix.needsUpdate = true;
+  return {
+    burst() { gust = 1; },
+    update(time: number, dt: number) {
+      if (gust > 0) gust = Math.max(0, gust - dt * .55);
+      const lift = gust * gust;
+      leaves.forEach(({ x, y, z, size, phase, dirX, dirZ }, i) => {
+        const wind = time * (.51 + gust * 2.2) + phase;
+        const spread = lift * (.95 + .35 * Math.sin(phase));
+        pose.position.set(
+          x + dirX * spread,
+          y + Math.sin(wind) * (.11 + lift * .35) + lift * .55,
+          z + dirZ * spread * .65,
+        );
+        pose.rotation.set(
+          (.5 + lift * 1.1) * Math.sin(wind),
+          phase + time * .13 + lift * 1.4,
+          (.75 + lift * .9) * Math.sin(phase + .26 * time + lift * 2.4),
+        );
+        pose.scale.setScalar(size);
+        pose.updateMatrix();
+        pages.setMatrixAt(i, pose.matrix);
+      });
+      pages.instanceMatrix.needsUpdate = true;
+    },
   };
 }
 
@@ -134,13 +157,14 @@ function library(scene: THREE.Scene, years: ArchiveYearSummary[], stone: THREE.M
     sheet.userData.year = group.year;
     return sheet;
   });
-  return scrolls;
+  return { scrolls, books };
 }
 
 export function buildMuseumArchitecture(scene: THREE.Scene, years: ArchiveYearSummary[]) {
   const light = daylight();
   const plaster = light.stone(0xf5ecdb);
   const stone = light.stone(0xe7d6ba);
+  const vaultStone = light.stone(0xe7d6ba, 0, true);
   const paving = light.stone(0xd4c9b4, 1);
   const ribbed = light.stone(0xc9af87, 2);
   const brass = enamel(0xae7840, 62, 0xf7d59b);
@@ -155,10 +179,10 @@ export function buildMuseumArchitecture(scene: THREE.Scene, years: ArchiveYearSu
   scene.fog = mist;
 
   const moon = moonGate(scene, plaster, brass);
-  const stir = mobile(scene, years.reduce((n, g) => n + g.count, 0));
+  const paperMobile = mobile(scene, years.reduce((n, g) => n + g.count, 0));
   const portal = arch(BAY, 3.47, 2.37, 9.8, .69);
-  const vault = new THREE.CylinderGeometry(5.25, 5.25, 24, 96, 1, true, -Math.PI / 2, Math.PI);
-  solid(scene, vault, stone, 0, 6.65, .5).rotation.x = -Math.PI / 2;
+  const vault = new THREE.CylinderGeometry(5.25, 5.25, 24, 48, 1, true, -Math.PI / 2, Math.PI);
+  solid(scene, vault, vaultStone, 0, 6.65, .5).rotation.x = -Math.PI / 2;
   for (const side of [-1, 1]) {
     block(scene, paving, 4.55, .21, 23.4, side * 5.95, .005, .45);
     block(scene, smoke, .032, .064, 23.4, side * 3.67, .041, .45);
@@ -179,7 +203,7 @@ export function buildMuseumArchitecture(scene: THREE.Scene, years: ArchiveYearSu
   }
   block(scene, paving, 16, .22, 17, 0, 0, 20.5);
   block(scene, brass, 7.36, .012, .024, 0, .111, 12.07);
-  const scrolls = library(scene, years, stone, brass);
+  const { scrolls, books } = library(scene, years, stone, brass);
   const pedestals = GUIDED_STOPS.map(({ z, side }) => {
     if (!side) return null;
     const base = place(scene, new THREE.Group(), QUAY * side, .112, z);
@@ -196,17 +220,47 @@ export function buildMuseumArchitecture(scene: THREE.Scene, years: ArchiveYearSu
 
   const warm = new THREE.Color(0xfff6e6);
   const amber = new THREE.Color(0xe09865);
+  let orbAngle = 0;
+  let orbVel = 0;
+  let orbGlow = 0;
+
   return {
-    pedestals, scrolls, reflect: light.reflect,
-    update(time: number, dusk: number) {
+    pedestals,
+    scrolls,
+    water: light.water,
+    waterBounds: light.waterBounds,
+    sunOrb: moon.orb,
+    triggerRipple: light.triggerRipple,
+    hasActiveRipple: light.hasActiveRipple,
+    pokeSun() {
+      orbVel += 2.35;
+      orbGlow = 1;
+      paperMobile.burst();
+    },
+    reflect(renderer: THREE.WebGLRenderer, s: THREE.Scene, camera: THREE.PerspectiveCamera) {
+      light.reflect(
+        renderer,
+        s,
+        camera,
+        () => { books.visible = false; },
+        () => { books.visible = true; },
+      );
+    },
+    update(time: number, dt: number, dusk: number) {
       light.time.value = time;
       light.dusk.value = dusk;
       sky.intensity = 1.72 - .93 * dusk;
       sun.color.lerpColors(warm, amber, dusk);
       fill.intensity = 1.36 - .64 * dusk;
       moon.hills.color.lerpColors(warm, amber, dusk);
-      moon.orb.rotation.z = .11 + Math.sin(time * .22) * .11;
-      stir(time);
+      // Damped harmonic pendulum on the suspended sun orb
+      const spring = -9.5 * orbAngle - 2.1 * orbVel;
+      orbVel += spring * dt;
+      orbAngle += orbVel * dt;
+      orbGlow = Math.max(0, orbGlow - dt * 1.1);
+      moon.orb.rotation.z = .11 + Math.sin(time * .22) * .11 + orbAngle * .18;
+      moon.lacquer.emissiveIntensity = 1 + orbGlow * .85;
+      paperMobile.update(time, dt);
     },
   };
 }

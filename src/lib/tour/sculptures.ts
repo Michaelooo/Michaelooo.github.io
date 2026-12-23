@@ -1,6 +1,16 @@
 import * as THREE from 'three';
 import { block, contact, contactTexture, enamel, place, print, solid, turned } from './materials';
-import { createTankLcdController, folio, paper, quotaDisplay, radioFace, randomSequence } from './textures';
+import type { SoundKind } from './sound';
+import {
+  createCertSheetController,
+  createQuotaDisplayController,
+  createRssFolioController,
+  createTankLcdController,
+  folio,
+  paper,
+  radioFace,
+  randomSequence,
+} from './textures';
 
 function walnutGrain() {
   const rand = randomSequence(204);
@@ -93,15 +103,16 @@ export function buildMuseumSculptures(pedestals: Array<THREE.Group | null>) {
   block(meter, ink, 1.23, .118, .53, 0, .06, -.04, .048);
   block(meter, aluminum, 1.51, .93, .61, 0, .56, 0, .125);
   block(meter, ink, 1.4, .802, .134, 0, .584, .29, .06);
-  const phosphor = quotaDisplay();
-  const display = print(meter, phosphor, 1.25, .65, 0, .6, .359);
-  display.material.emissiveMap = phosphor;
+  const quotaCtrl = createQuotaDisplayController();
+  const display = print(meter, quotaCtrl.texture, 1.25, .65, 0, .6, .359);
+  display.material.emissiveMap = quotaCtrl.texture;
   display.material.emissive.setHex(0x526f53);
   const sweep = block(meter, enamel(0xc8ffac), .019, .026, .009, .51, .86, .366);
   for (let i = 0; i < 14; i++) block(meter, ink, .013, .0015, .257, -.43 + .066 * i, 1.026, -.002);
 
   const press = pieces[2]!;
   block(press, walnut, 1.32, .115, .63, 0, .061, -.04, .045);
+  const rssWings: Array<{ wing: THREE.Group; sign: number }> = [];
   for (const sign of [-1, 1]) {
     turned(press, brass, .03, .82, sign * .32, .514, -.144);
     const wing = place(press, new THREE.Group(), sign * .525, .683, .069);
@@ -112,9 +123,11 @@ export function buildMuseumSculptures(pedestals: Array<THREE.Group | null>) {
       block(wing, i === 1 ? oxide : ink, .264 - .026 * (i % 3), i % 3 ? .008 : .023, .006,
         -.016, .36 - i * .083, .032);
     }
+    rssWings.push({ wing, sign });
   }
   block(press, ink, .707, 1.011, .084, 0, .693, 0, .04);
-  print(press, folio(0), .646, .895, 0, .697, .043);
+  const rssCtrl = createRssFolioController();
+  print(press, rssCtrl.texture, .646, .895, 0, .697, .043);
 
   const files = pieces[3]!;
   block(files, walnut, 1.31, .211, .672, 0, .113, -.016, .044);
@@ -131,15 +144,15 @@ export function buildMuseumSculptures(pedestals: Array<THREE.Group | null>) {
   const gong = pieces[4]!;
   turned(gong, walnut, .533, .13, 0, .071, 0, .58);
   turned(gong, brass, .481, .028, 0, .147, 0);
-  const outline = solid(gong, new THREE.TorusGeometry(.622, .026, 16, 100), brass, 0, .774);
+  const outline = solid(gong, new THREE.TorusGeometry(.622, .026, 12, 64), brass, 0, .774);
   const bell = place(outline, new THREE.Group(), 0, .53);
   turned(bell, ink, .018, .23, 0, -.049, 0);
   const profile = [[.038, .04],[.09, .01],[.11,-.025],[.175,-.072],[.23,-.17],[.304,-.36],
     [.385,-.43],[.391,-.465],[.34,-.461],[.283,-.39],[.17,-.16],[.08,-.11],[0,-.1]];
-  const shell = solid(bell, new THREE.LatheGeometry(profile.map(([x,y]) => new THREE.Vector2(x,y)), 96), brass, 0, -.148);
+  const shell = solid(bell, new THREE.LatheGeometry(profile.map(([x,y]) => new THREE.Vector2(x,y)), 48), brass, 0, -.148);
   shell.material.side = THREE.DoubleSide;
   turned(bell, ink, .008, .29, 0, -.603, 0);
-  solid(bell, new THREE.SphereGeometry(.06, 24, 16), oxide, 0, -.788);
+  solid(bell, new THREE.SphereGeometry(.06, 16, 12), oxide, 0, -.788);
 
   const desk = pieces[5]!;
   block(desk, walnut, .967, .11, .695, 0, .059, 0, .044);
@@ -147,7 +160,8 @@ export function buildMuseumSculptures(pedestals: Array<THREE.Group | null>) {
   board.rotation.x = -.465;
   block(board, walnut, .86, 1.15, .068, 0, 0, 0, .027);
   block(board, chalk, .764, 1.005, .039, 0, 0, .044, .006);
-  print(board, folio(4), .75, 1, 0, 0, .065);
+  const certCtrl = createCertSheetController();
+  print(board, certCtrl.texture, .75, 1, 0, 0, .065);
   block(board, brass, .34, .074, .108, 0, .482, .052, .019);
   const pencil = place(board, new THREE.Group(), .353, -.1, .099);
   pencil.rotation.z = -.21;
@@ -169,8 +183,8 @@ export function buildMuseumSculptures(pedestals: Array<THREE.Group | null>) {
   for (const angle of [0, Math.PI / 2]) {
     block(pad, ink, .264, .096, .07, -.596, .033, .172 + angle * .001, .022).rotation.z = angle;
   }
-  dial(pad, .537, -.023, .143, .074, oxide);
-  dial(pad, .701, .08, .143, .074, oxide);
+  const fireBtnA = dial(pad, .537, -.023, .143, .074, oxide);
+  const fireBtnB = dial(pad, .701, .08, .143, .074, oxide);
 
   const lab = pieces[9]!;
   turned(lab, walnut, .6, .186, 0, .1, 0, .523);
@@ -182,17 +196,131 @@ export function buildMuseumSculptures(pedestals: Array<THREE.Group | null>) {
   const rotation = new THREE.Quaternion();
   let flight = 0;
 
+  // Interactive spring states for all 7 sculptures
+  let jokeIdx = 0;
+  let radioManual = false;
+  let radioTargetX = .27;
+  let radioTargetRot = 0;
+  let radioBounce = 0;
+  let rssWide = false;
+  let siftSorted = false;
+  let awayMode = false;
+  let bellAngle = 0;
+  let bellVel = 0;
+  let pencilTap = 0;
+  let btnPress = 0;
+
   return {
     pieces: pieces.filter((o): o is THREE.Group => o !== null),
     fly() { flight = .001; },
     get flying() { return flight > 0; },
+    interact(
+      index: number,
+      jokes: ReadonlyArray<{ freq: string; text: string }>,
+    ): { sound: SoundKind; whisper: string } | null {
+      if (index === 0) {
+        radioManual = true;
+        jokeIdx = (jokeIdx + 1) % Math.max(1, jokes.length);
+        const j = jokes[jokeIdx] ?? { freq: 'FM 98.1', text: '今天也适合听一则冷笑话。' };
+        const mhz = parseFloat(j.freq.replace(/[^\d.]/g, '')) || 98;
+        const norm = THREE.MathUtils.clamp((mhz - 88) / 20, 0, 1);
+        radioTargetX = .04 + norm * .64;
+        radioTargetRot = (norm - .5) * -2.2;
+        radioBounce = 1;
+        return { sound: 'radio', whisper: `${j.freq} · ${j.text}` };
+      }
+      if (index === 1) {
+        const p = quotaCtrl.cycle();
+        sweep.visible = true;
+        return { sound: 'tick', whisper: `llm-usage · ${p.name} ${p.pct}% · ${p.note}` };
+      }
+      if (index === 2) {
+        rssWide = !rssWide;
+        const m = rssCtrl.cycle();
+        return { sound: 'paper', whisper: `chrome-rss · 切换至「${m.label}」排版` };
+      }
+      if (index === 3) {
+        siftSorted = !siftSorted;
+        return {
+          sound: 'paper',
+          whisper: siftSorted ? 'Sift · 已归类：保留 3 · 摸鱼 2 · 释放 680MB' : 'Sift · 已还原原始标签队列',
+        };
+      }
+      if (index === 4) {
+        awayMode = !awayMode;
+        bellVel += 5.2;
+        return {
+          sound: 'gong',
+          whisper: awayMode ? 'cc-notify · 离开工位 → Bark 已推送到手机' : 'cc-notify · 盯着屏幕 → 保持静默不打扰',
+        };
+      }
+      if (index === 5) {
+        pencilTap = 1;
+        const res = certCtrl.markNext();
+        return { sound: 'pencil', whisper: `答题卡第 ${res.qNum} 题 ✓ ${res.praise}` };
+      }
+      if (index === 6) {
+        btnPress = 1;
+        const score = game.fireManual();
+        return { sound: 'arcade', whisper: `钢铁黎明 · 开火！当前得分 ${score}` };
+      }
+      if (index === 9) {
+        if (flight === 0) flight = .001;
+        return { sound: 'paper', whisper: '折纸纸笺飞来，正在展开…' };
+      }
+      return null;
+    },
     update(t: number, dt: number, current: number, camera: THREE.PerspectiveCamera) {
-      needle.position.x = .341 + .248 * Math.sin(t * .45);
-      tuner.rotation.y = -.92 * Math.sin(t * .45);
+      const k = 1 - Math.exp(-9 * dt);
+
+      // Radio tuning needle & housing tap
+      if (radioManual) {
+        needle.position.x = THREE.MathUtils.lerp(needle.position.x, radioTargetX, k);
+        tuner.rotation.y = THREE.MathUtils.lerp(tuner.rotation.y, radioTargetRot, k);
+      } else {
+        needle.position.x = .341 + .248 * Math.sin(t * .45);
+        tuner.rotation.y = -.92 * Math.sin(t * .45);
+      }
+      if (radioBounce > 0) radioBounce = Math.max(0, radioBounce - dt * 5);
+      radio.position.y = Math.sin(radioBounce * Math.PI) * .022;
+
       sweep.visible = t % 1.4 < .86;
-      tabs.forEach((leaf, i) => { leaf.rotation.x = -.086 + .083 * Math.sin(t + i * 2); });
-      bell.rotation.z = .127 * Math.sin(t * 1.55);
+
+      // chrome-rss wing fold spring
+      rssWings.forEach(({ wing, sign }) => {
+        const target = -sign * (rssWide ? .18 : .63);
+        wing.rotation.y = THREE.MathUtils.lerp(wing.rotation.y, target, k);
+      });
+
+      // Sift tab fan / triage spring
+      tabs.forEach((leaf, i) => {
+        const targetRotZ = siftSorted ? 0 : (1 - i) * .253;
+        const targetX = siftSorted ? (i - 1) * .42 : (i - 1) * .3;
+        const targetY = siftSorted ? .215 + (i === 1 ? .06 : 0) : .195;
+        leaf.rotation.z = THREE.MathUtils.lerp(leaf.rotation.z, targetRotZ, k);
+        leaf.position.x = THREE.MathUtils.lerp(leaf.position.x, targetX, k);
+        leaf.position.y = THREE.MathUtils.lerp(leaf.position.y, targetY, k);
+        leaf.rotation.x = -.086 + .083 * Math.sin(t + i * 2);
+      });
+
+      // Desk gong damped pendulum
+      const spring = -18 * bellAngle - 2.6 * bellVel;
+      bellVel += spring * dt;
+      bellAngle += bellVel * dt;
+      bell.rotation.z = .09 * Math.sin(t * 1.55) + bellAngle;
+
+      // 2B pencil tap animation
+      if (pencilTap > 0) pencilTap = Math.max(0, pencilTap - dt * 3.8);
+      pencil.position.z = .099 - Math.sin(pencilTap * Math.PI) * .045;
+      pencil.position.y = -.1 + Math.sin(pencilTap * Math.PI) * .08;
+
+      // Steel Dawn button depress & LCD simulation
+      if (btnPress > 0) btnPress = Math.max(0, btnPress - dt * 6);
+      const pressDepth = Math.sin(btnPress * Math.PI) * .03;
+      fireBtnA.position.z = .143 - pressDepth;
+      fireBtnB.position.z = .143 - pressDepth;
       if (current === 6) game.update(t, dt);
+
       const { slip } = note;
       slip.position.set(0, .837 + .055 * Math.sin(t * .88), 0);
       slip.rotation.set(-.13, .43 * Math.sin(t * .67), .1);

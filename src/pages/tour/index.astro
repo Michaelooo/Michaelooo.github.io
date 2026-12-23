@@ -110,6 +110,8 @@ const ogImage = new URL('/og-image.jpg', Astro.site || 'https://michaelooo.githu
         </button>
       </nav>
 
+      <div id="tour-whisper" class="tour-whisper" role="status" aria-live="polite" hidden></div>
+
       <section class="tour-fallback">
         <a href="/">← 返回首页</a>
         <h1>器物美术馆</h1>
@@ -216,6 +218,7 @@ const ogImage = new URL('/og-image.jpg', Astro.site || 'https://michaelooo.githu
             <button type="button" id="tour-idle">暂停动效</button>
             <button type="button" id="tour-light">切换暮色</button>
             <button type="button" id="tour-auto">自动导览</button>
+            <button type="button" id="tour-sound">关闭声效</button>
           </div>
           <div class="tour-map" aria-label="水庭平面图">
             {GUIDED_STOPS.map((s, i) => (
@@ -228,7 +231,7 @@ const ogImage = new URL('/og-image.jpg', Astro.site || 'https://michaelooo.githu
               <span aria-hidden="true"></span>回声水庭
             </button>
           </div>
-          <p class="tour-guide">横滑换展，慢拖环看。点展品试玩，轻点空白回正。<br />键盘 ← → 换展，↑ ↓ 调整远近，Esc 回到水庭。</p>
+          <p class="tour-guide">轻点水面起涟漪，轻点红日散折页，点展品直接互动，点「试玩」开完整面板。<br />横滑换展，慢拖环看；键盘 ← → 换展，↑ ↓ 调整远近，Esc 回到水庭。</p>
         </div>
         <div id="desk-toast" class="desk-toast" role="status" aria-live="polite" data-visible="false"></div>
       </div>
@@ -341,7 +344,7 @@ const ogImage = new URL('/og-image.jpg', Astro.site || 'https://michaelooo.githu
 
       let engine: ReturnType<typeof mountTourEngine> = null;
       try {
-        engine = mountTourEngine(bootstrap.archiveYears, {
+        engine = mountTourEngine(bootstrap.archiveYears, bootstrap.jokes, {
           onOpenSlot: showSlot,
           onTriggerOrigamiSlip: revealRandomSlip,
         });
