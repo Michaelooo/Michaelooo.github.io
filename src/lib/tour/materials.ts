@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { noiseMap, paper } from './textures';
 
 export function place<T extends THREE.Object3D>(
@@ -19,9 +20,9 @@ export function solid<M extends THREE.Material>(
 
 export function block(
   parent: THREE.Object3D, mat: THREE.Material,
-  w: number, h: number, d: number, x: number, y: number, z: number, bevel = 0,
+  w: number, h: number, d: number, x: number, y: number, z: number, bevel = 0, bevelSegs = 1,
 ) {
-  const shape = bevel ? new RoundedBoxGeometry(w, h, d, 3, bevel) : new THREE.BoxGeometry(w, h, d);
+  const shape = bevel ? new RoundedBoxGeometry(w, h, d, bevelSegs, bevel) : new THREE.BoxGeometry(w, h, d);
   return solid(parent, shape, mat, x, y, z);
 }
 
@@ -29,7 +30,7 @@ export function turned(
   parent: THREE.Object3D, mat: THREE.Material, r: number, h: number,
   x: number, y: number, z: number, foot = r,
 ) {
-  return solid(parent, new THREE.CylinderGeometry(r, foot, h, r > .15 ? 44 : 22), mat, x, y, z);
+  return solid(parent, new THREE.CylinderGeometry(r, foot, h, r > .15 ? 32 : 16), mat, x, y, z);
 }
 
 export function enamel(color: number, shine = 25, specular = 0x39332a) {
@@ -63,6 +64,100 @@ export function contact(
   solid(parent, new THREE.PlaneGeometry(w, d), mat, x, y, z).rotation.x = -Math.PI / 2;
 }
 
+/**
+ * Merges static meshes sharing the same material into one draw call per bucket.
+ * Collapses ~200 architectural meshes into ~8 GPU draw calls.
+ */
+export class StaticBatcher {
+  private buckets = new Map<THREE.Material, THREE.BufferGeometry[]>();
+
+  add(geo: THREE.BufferGeometry, mat: THREE.Material, matrix?: THREE.Matrix4) {
+    const g = geo.index ? geo.toNonIndexed() : geo.clone();
+    g.clearGroups();
+    if (matrix) g.applyMatrix4(matrix);
+    if (!g.getAttribute('normal')) g.computeVertexNormals();
+    const needUv = Boolean((mat as THREE.MeshPhongMaterial).map);
+    if (needUv && !g.getAttribute('uv')) {
+      const count = g.getAttribute('position').count;
+      g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(count * 2), 2));
+    }
+    for (const key of Object.keys(g.attributes)) {
+      if (key !== 'position' && key !== 'normal' && !(needUv && key === 'uv')) {
+        g.deleteAttribute(key);
+      }
+    }
+    let list = this.buckets.get(mat);
+    if (!list) {
+      list = [];
+      this.buckets.set(mat, list);
+    }
+    list.push(g);
+    geo.dispose();
+  }
+
+  addBox(
+    mat: THREE.Material,
+    w: number, h: number, d: number,
+    x: number, y: number, z: number,
+    bevel = 0,
+    bevelSegs = 1,
+    rot?: THREE.Euler,
+    parentMatrix?: THREE.Matrix4,
+  ) {
+    const geo = bevel ? new RoundedBoxGeometry(w, h, d, bevelSegs, bevel) : new THREE.BoxGeometry(w, h, d);
+    const local = new THREE.Matrix4();
+    if (rot) local.makeRotationFromEuler(rot);
+    local.setPosition(x, y, z);
+    if (parentMatrix) local.premultiply(parentMatrix);
+    this.add(geo, mat, local);
+  }
+
+  addCylinder(
+    mat: THREE.Material,
+    r: number, h: number,
+    x: number, y: number, z: number,
+    foot = r,
+    rot?: THREE.Euler,
+    parentMatrix?: THREE.Matrix4,
+  ) {
+    const geo = new THREE.CylinderGeometry(r, foot, h, r > .15 ? 32 : 16);
+    const local = new THREE.Matrix4();
+    if (rot) local.makeRotationFromEuler(rot);
+    local.setPosition(x, y, z);
+    if (parentMatrix) local.premultiply(parentMatrix);
+    this.add(geo, mat, local);
+  }
+
+  addDecal(
+    mat: THREE.Material,
+    w: number, d: number,
+    x: number, y: number, z: number,
+    parentMatrix?: THREE.Matrix4,
+  ) {
+    const geo = new THREE.PlaneGeometry(w, d);
+    const local = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
+    local.setPosition(x, y, z);
+    if (parentMatrix) local.premultiply(parentMatrix);
+    this.add(geo, mat, local);
+  }
+
+  flush(parent: THREE.Object3D): THREE.Mesh[] {
+    const meshes: THREE.Mesh[] = [];
+    for (const [mat, list] of this.buckets) {
+      if (list.length === 0) continue;
+      const merged = list.length === 1 ? list[0] : mergeGeometries(list, false);
+      if (merged) {
+        const mesh = new THREE.Mesh(merged, mat);
+        parent.add(mesh);
+        meshes.push(mesh);
+        if (list.length > 1) list.forEach(g => g.dispose());
+      }
+    }
+    this.buckets.clear();
+    return meshes;
+  }
+}
+
 const vertexShader = /* glsl */ `
   varying vec3 p, n;
   void main() {
@@ -72,8 +167,8 @@ const vertexShader = /* glsl */ `
   }
 `;
 
-// The clerestory is projected in world space. Each reveal, curved soffit and
-// deck therefore catches the same moving edge of sunlight without light cards.
+// Single-fetch baked limestone grain (R=fine dust, G=smoothed wash, B=speckle)
+// and analytic joint anti-aliasing (no fwidth/pow overhead) for mobile speed.
 const stoneShader = /* glsl */ `
   uniform sampler2D grain;
   uniform float time, dusk, surface;
@@ -82,11 +177,9 @@ const stoneShader = /* glsl */ `
   void main() {
     vec3 N = normalize(n) * (gl_FrontFacing ? 1. : -1.);
     vec2 q = vec2(p.x + p.z, p.y + p.z * abs(N.y));
-    vec2 r = texture2D(grain, q * vec2(.024, .043)).rg - .5;
-    float dust = texture2D(grain, q*.46).r - .5;
-    float wash = texture2D(grain, q*.0034 + r*.0009).g - .5;
+    vec3 gTex = texture2D(grain, q * vec2(.032, .052)).rgb - .5;
     float fleck = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711,.005837)))) - .5;
-    vec3 pigment = lime * (1.+wash*.065+r.x*.065+dust*.14);
+    vec3 pigment = lime * (1. + gTex.g * .085 + gTex.b * .075 + gTex.r * .11);
     float bay = abs(mod(p.z, 5.6)-2.8);
     float x = abs(p.x);
     float height = max(p.y,0.);
@@ -117,22 +210,22 @@ const stoneShader = /* glsl */ `
       shade *= .76;
     }
     if(surface == 1.) {
-      // Real stone joints, filtered as the terrace recedes.
       vec2 uv = p.xz / vec2(1.65, 1.4);
-      vec2 dw = max(fwidth(uv), vec2(.0001));
-      vec2 joint = 1.-smoothstep(vec2(.0),dw*1.18,abs(fract(uv+.5)-.5));
-      pigment *= 1. - .22*max(joint.x,joint.y);
-      shade *= 1. - .27*exp(-max(7.95-x,0.)*3.);
+      float fw = max(.005, distanceToEye * .0024);
+      vec2 joint = 1. - smoothstep(0., fw, abs(fract(uv + .5) - .5));
+      pigment *= 1. - .22 * max(joint.x, joint.y);
+      shade *= 1. - .27 * exp(-max(7.95 - x, 0.) * 3.);
     }
     if(surface == 2.) {
-      float flutes = sin(118.*q.x);
-      pigment *= .84+.16*flutes;
+      pigment *= .84 + .16 * sin(118. * q.x);
     }
     vec3 c = pigment * ((sky + bounce) * mix(vec3(1.,.98,.955), vec3(.32,.35,.47),dusk)
       + (.24+rim*.94)*sun * mix(vec3(1.,.89,.69),vec3(1.,.44,.14),dusk)) * shade;
-    // Reflected wavelets feather out above the waterline.
-    float ripple = sin(13.*q.x + time + 3.*sin(q.y*12. + q.x*4. - time*.7));
-    c += vec3(.095,.09,.066)*pow(.5+.5*ripple,4.)*exp(-height*1.62)*pool;
+    if (p.z < 12.2 && height < 2.8) {
+      float rp = .5 + .5 * sin(13.*q.x + time + 3.*sin(q.y*12. + q.x*4. - time*.7));
+      rp *= rp; rp *= rp;
+      c += vec3(.095,.09,.066) * rp * exp(-height * 1.62) * pool;
+    }
     float fog = 1.-exp(-.001*distanceToEye*distanceToEye);
     c = mix(c, mix(vec3(.91,.84,.71),vec3(.38,.26,.2),dusk), fog*.65);
     gl_FragColor = vec4(c + (.014*fleck)*sqrt(max(c,vec3(.02))),1.);
@@ -161,19 +254,19 @@ const waterShader = /* glsl */ `
       if (age > 0. && age < 3.6) {
         vec2 delta = p.xz - ripples[i].xy;
         float d = length(delta);
-        float front = d - age * 2.5;
-        float env = exp(-front * front * 1.45) * exp(-d * .22) * exp(-age * .92) * ripples[i].w;
-        float wave = sin(front * 9.5) * env;
+        float front = d - age * 2.55;
+        float env = exp(-front * front * 1.35) * exp(-d * .20) * exp(-age * .88) * ripples[i].w;
+        float wave = sin(front * 9.8) * env;
         vec2 dir = delta / max(d, .001);
-        shift += dir * wave * .018;
-        crest += max(0., wave) * 1.35;
+        shift += dir * wave * .022;
+        crest += max(0., wave) * 1.55;
       }
     }
     vec3 mirror = texture2D(reflection,clamp(uv+shift,.002,.998)).rgb;
     vec3 bed = mix(vec3(.075,.119,.113),vec3(.027,.044,.061),dusk);
     vec3 color = mix(bed,mirror,.44+.43*fresnel);
     color += vec3(.074,.065,.047) * smoothstep(.34,.69,w.g);
-    color += mix(vec3(.24,.21,.16),vec3(.26,.18,.11),dusk) * crest;
+    color += mix(vec3(.28,.24,.18),vec3(.30,.20,.12),dusk) * crest;
     color *= 1.-.42*exp(-abs(abs(p.x)-3.68)*2.4);
     gl_FragColor = vec4(color,1.);
     #include <colorspace_fragment>
@@ -194,9 +287,14 @@ export function daylight() {
     });
   }
 
-  // Adaptive planar reflection target: cached sizing + tighter cap on touch devices.
+  // Ultra-lean planar reflection target: bilinear RGB texture without stencil/mips
   const isCoarse = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
-  const target = new THREE.WebGLRenderTarget(1, 1);
+  const target = new THREE.WebGLRenderTarget(1, 1, {
+    stencilBuffer: false,
+    generateMipmaps: false,
+    minFilter: THREE.LinearFilter,
+    magFilter: THREE.LinearFilter,
+  });
   let lastTargetW = 1;
   let lastTargetH = 1;
   const resolution = new THREE.Vector2();
@@ -238,8 +336,8 @@ export function daylight() {
     afterReflect?: () => void,
   ) {
     renderer.getDrawingBufferSize(resolution);
-    const maxDim = isCoarse ? 440 : 640;
-    const maxRatio = isCoarse ? 0.42 : 0.50;
+    const maxDim = isCoarse ? 256 : 440;
+    const maxRatio = isCoarse ? 0.30 : 0.42;
     const ratio = Math.min(maxRatio, maxDim / Math.max(resolution.x, resolution.y, 1));
     const tw = Math.max(1, Math.ceil(resolution.x * ratio));
     const th = Math.max(1, Math.ceil(resolution.y * ratio));
@@ -259,7 +357,17 @@ export function daylight() {
     renderer.setRenderTarget(null);
     afterReflect?.();
     water.visible = true;
+    return { w: tw, h: th };
   }
 
-  return { stone, water, waterBounds, reflect, triggerRipple, hasActiveRipple, ...common };
+  return {
+    stone,
+    water,
+    waterBounds,
+    reflect,
+    triggerRipple,
+    hasActiveRipple,
+    getTargetSize: () => ({ w: lastTargetW, h: lastTargetH }),
+    ...common,
+  };
 }

@@ -105,31 +105,6 @@
   }
 }
 
-.tour-whisper {
-  position: absolute;
-  z-index: 3;
-  left: 50%;
-  bottom: calc(var(--foot) + 64px);
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: min(540px, calc(100vw - 32px));
-  padding: 8px 16px;
-  border-radius: 18px;
-  background: #faf7eff0;
-  color: #252520;
-  font: 13px/1.5 var(--book);
-  letter-spacing: .02em;
-  text-align: center;
-  box-shadow: 0 8px 30px #24190c1f, inset 0 0 0 1px #fff9;
-  pointer-events: none;
-  opacity: 0;
-}
-.tour-whisper[hidden] { display: none; }
-.tour-whisper.is-visible { opacity: 1; }
-@media (prefers-reduced-motion: no-preference) {
-  .tour-whisper { transition: opacity .24s ease; }
-}
-
 .tour-topbar > * { height: 44px; min-width: 44px; }
 .tour-back svg { width: 21px; }
 #tour-dir-btn { padding-inline: 17px; font-size: 14px; letter-spacing: .07em; }

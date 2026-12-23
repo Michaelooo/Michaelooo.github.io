@@ -23,14 +23,65 @@ export function randomSequence(seed: number) {
 }
 
 export function noiseMap() {
+  const size = 256;
   const rand = randomSequence(157);
-  const texture = paper(256, 256, c => {
-    const data = c.createImageData(256, 256);
-    for (let i = 0; i < data.data.length; i += 4) {
-      data.data[i] = rand() * 255;
-      data.data[i + 1] = rand() * 255;
-      data.data[i + 2] = rand() * 255;
-      data.data[i + 3] = 255;
+  // Build raw fine grain (R), low-frequency blurred wash (G), and medium speckle (B)
+  const rawWash = new Float32Array(size * size);
+  const fine = new Float32Array(size * size);
+  const coarse = new Float32Array(16 * 16);
+  for (let i = 0; i < fine.length; i++) {
+    fine[i] = rand();
+    rawWash[i] = rand();
+  }
+  for (let i = 0; i < coarse.length; i++) coarse[i] = rand();
+
+  // 2-pass wrap-around box blur on rawWash for soft plaster tonal variation
+  const tmp = new Float32Array(size * size);
+  const blur = (src: Float32Array, dst: Float32Array, r: number) => {
+    const win = r * 2 + 1;
+    for (let y = 0; y < size; y++) {
+      let acc = 0;
+      const row = y * size;
+      for (let k = -r; k <= r; k++) acc += src[row + ((k + size) % size)];
+      for (let x = 0; x < size; x++) {
+        dst[row + x] = acc / win;
+        acc += src[row + ((x + r + 1) % size)] - src[row + ((x - r + size) % size)];
+      }
+    }
+    for (let x = 0; x < size; x++) {
+      let acc = 0;
+      for (let k = -r; k <= r; k++) acc += dst[((k + size) % size) * size + x];
+      for (let y = 0; y < size; y++) {
+        src[y * size + x] = acc / win;
+        acc += dst[((y + r + 1) % size) * size + x] - dst[((y - r + size) % size) * size + x];
+      }
+    }
+  };
+  blur(rawWash, tmp, 6);
+  blur(rawWash, tmp, 6);
+
+  const texture = paper(size, size, c => {
+    const data = c.createImageData(size, size);
+    for (let y = 0; y < size; y++) {
+      const cy = (y / size) * 16;
+      const y0 = Math.floor(cy) % 16;
+      const y1 = (y0 + 1) % 16;
+      const fy = cy - Math.floor(cy);
+      for (let x = 0; x < size; x++) {
+        const cx = (x / size) * 16;
+        const x0 = Math.floor(cx) % 16;
+        const x1 = (x0 + 1) % 16;
+        const fx = cx - Math.floor(cx);
+        const top = coarse[y0 * 16 + x0] * (1 - fx) + coarse[y0 * 16 + x1] * fx;
+        const bot = coarse[y1 * 16 + x0] * (1 - fx) + coarse[y1 * 16 + x1] * fx;
+        const med = top * (1 - fy) + bot * fy;
+        const idx = y * size + x;
+        const p = idx * 4;
+        data.data[p] = fine[idx] * 255;
+        data.data[p + 1] = Math.min(255, Math.max(0, (rawWash[idx] - 0.5) * 3.2 + 0.5) * 255);
+        data.data[p + 2] = med * 255;
+        data.data[p + 3] = 255;
+      }
     }
     c.putImageData(data, 0, 0);
   });
@@ -356,6 +407,7 @@ export function createTankLcdController(): LiveCanvasTexture {
   let fireTimer = 0;
   let score = 0;
   let shells: Array<{ x: number; y: number }> = [];
+  let sparks: Array<{ x: number; y: number; vx: number; vy: number; life: number }> = [];
   const bricks: Array<{ x: number; y: number; alive: boolean }> = [];
 
   function resetBricks() {
@@ -395,6 +447,13 @@ export function createTankLcdController(): LiveCanvasTexture {
       ctx.fillStyle = '#dce3d2';
       ctx.fillRect(b.x + 2, b.y + 6, 28, 2);
     }
+
+    // Pixel explosion sparks
+    for (const sp of sparks) {
+      ctx.globalAlpha = Math.max(0, sp.life);
+      ctx.fillRect(Math.round(sp.x), Math.round(sp.y), 4, 4);
+    }
+    ctx.globalAlpha = 1;
 
     // Shells
     ctx.fillStyle = '#22301c';
@@ -439,16 +498,27 @@ export function createTankLcdController(): LiveCanvasTexture {
             b.alive = false;
             s.y = -40;
             score += 10;
+            for (let k = 0; k < 6; k++) {
+              const ang = (k / 6) * Math.PI * 2 + Math.random() * 0.5;
+              const spd = 28 + Math.random() * 52;
+              sparks.push({ x: b.x + 16, y: b.y + 8, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 1 });
+            }
             break;
           }
         }
       }
+      for (const sp of sparks) {
+        sp.x += sp.vx * step;
+        sp.y += sp.vy * step;
+        sp.life -= step * 2.4;
+      }
+      sparks = sparks.filter(sp => sp.life > 0);
       shells = shells.filter((s) => s.y > -20);
       if (bricks.every((b) => !b.alive)) resetBricks();
       render();
     },
     fireManual() {
-      shells.push({ x: tankX, y: 152 });
+      shells.push({ x: tankX - 6, y: 152 }, { x: tankX + 6, y: 140 });
       render();
       return score;
     },

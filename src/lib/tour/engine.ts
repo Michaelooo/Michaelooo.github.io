@@ -9,27 +9,37 @@ interface Callbacks {
   onTriggerOrigamiSlip: () => void;
 }
 
+interface TourPerfSnapshot {
+  mainCalls: number;
+  reflectCalls: number;
+  triangles: number;
+  dpr: number;
+  reflectW: number;
+  reflectH: number;
+  avgFrameMs: number;
+}
+
 export function mountTourEngine(
   years: ArchiveYearSummary[],
-  jokes: ReadonlyArray<{ freq: string; text: string }>,
   callbacks: Callbacks,
 ) {
   const element = (id: string) => document.getElementById('tour-' + id)!;
   const root = element('app');
   const canvas = element('canvas') as HTMLCanvasElement;
   const dialog = element('dialog') as HTMLDialogElement;
-  const whisperEl = element('whisper');
   const soundBtn = document.getElementById('tour-sound');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const isCoarse = window.matchMedia('(pointer: coarse)').matches;
+
+  // Disable heavy 4x MSAA on mobile TBDR GPUs (~4x fragment bandwidth gain)
   const context = canvas.getContext('webgl2', {
-    antialias: true,
+    antialias: !isCoarse,
     alpha: false,
     powerPreference: 'high-performance',
   });
   if (!context) return null;
 
-  const renderer = new THREE.WebGLRenderer({ context, canvas, antialias: true });
+  const renderer = new THREE.WebGLRenderer({ context, canvas, antialias: !isCoarse });
   const camera = new THREE.PerspectiveCamera(50, 1, .045, 78);
   const scene = new THREE.Scene();
   const court = buildMuseumArchitecture(scene, years);
@@ -37,12 +47,20 @@ export function mountTourEngine(
   const audio = createTourAudio();
   const stops = GUIDED_STOPS.length;
   const dirButtons = document.querySelectorAll<HTMLButtonElement>('[data-dir-stop]');
-  const allPosts = years.flatMap(g => g.posts.map(p => ({ ...p, year: g.year })));
   const clamp = THREE.MathUtils.clamp;
   const lerp = THREE.MathUtils.lerp;
 
   const frustum = new THREE.Frustum();
   const projScreen = new THREE.Matrix4();
+
+  // Dynamic resolution governor state
+  const maxPixels = isCoarse ? 700000 : 1650000;
+  const baseMaxDpr = isCoarse ? 1.4 : 1.75;
+  let dynamicScale = 1.0;
+  const frameSamples: number[] = [];
+  let avgFrameMs = 16.6;
+  let lastReflectCalls = 0;
+  let reflectTick = 0;
 
   let index = -1;
   let idle = !reduced.matches;
@@ -58,27 +76,34 @@ export function mountTourEngine(
   let parallaxX = 0;
   let parallaxY = 0;
   let pose = framing(index, 1);
-  let glide: { start: Pose; end: Pose; duration: number; time: number } | null = null;
+  let glide: { start: Pose; mid: Pose; end: Pose; duration: number; time: number } | null = null;
   let frame = 0;
   let last = 0;
   let lost = false;
-  let reflectTick = 0;
   let lastHoverCheck = 0;
   let lastTrailRipple = 0;
   let lastTap = { index: -99, at: 0 };
-  let whisperTimer = 0;
+  let lastWheelAt = 0;
 
-  function showWhisper(text: string) {
-    whisperEl.textContent = text;
-    whisperEl.hidden = false;
-    whisperEl.classList.add('is-visible');
-    window.clearTimeout(whisperTimer);
-    whisperTimer = window.setTimeout(() => {
-      whisperEl.classList.remove('is-visible');
-      whisperTimer = window.setTimeout(() => {
-        if (!whisperEl.classList.contains('is-visible')) whisperEl.hidden = true;
-      }, 280);
-    }, 3800);
+  const perf: TourPerfSnapshot = {
+    mainCalls: 0,
+    reflectCalls: 0,
+    triangles: 0,
+    dpr: 1,
+    reflectW: 0,
+    reflectH: 0,
+    avgFrameMs: 16.6,
+  };
+  (window as unknown as Record<string, unknown>).__tourPerf = perf;
+
+  function applyDpr() {
+    const { clientWidth: w, clientHeight: h } = canvas;
+    if (!w || !h) return;
+    const cap = Math.min(window.devicePixelRatio, baseMaxDpr, Math.sqrt(maxPixels / (w * h)));
+    const finalDpr = Math.max(0.85, cap * dynamicScale);
+    renderer.setPixelRatio(finalDpr);
+    renderer.setSize(w, h, false);
+    perf.dpr = Number(finalDpr.toFixed(2));
   }
 
   function updateLabels() {
@@ -125,7 +150,23 @@ export function mountTourEngine(
       pose = end;
     } else {
       const distance = Math.hypot(start.x - end.x, start.z - end.z);
-      glide = { start, end, time: 0, duration: same ? .64 : 1.08 + Math.min(.88, distance / 16) };
+      // Graceful quadratic Bezier arc midpoint: low water-skimming swoop from entrance
+      const mid: Pose = {
+        x: (start.x + end.x) * 0.5 + (wasCover ? -1.4 : (start.z - end.z) * 0.08),
+        y: wasCover ? 1.18 : (start.y + end.y) * 0.5 + 0.16,
+        z: (start.z + end.z) * 0.5,
+        yaw: (start.yaw + end.yaw) * 0.5,
+        pitch: (start.pitch + end.pitch) * 0.5,
+        fov: Math.max(start.fov, end.fov) + (same ? 1.2 : 2.6),
+        shift: (start.shift + end.shift) * 0.5,
+      };
+      glide = {
+        start,
+        mid,
+        end,
+        time: 0,
+        duration: same ? .62 : wasCover ? 1.48 : 1.04 + Math.min(.82, distance / 16),
+      };
     }
     updateLabels();
     if (wasCover && index >= 0) element('open-cur').focus({ preventScroll: true });
@@ -146,10 +187,7 @@ export function mountTourEngine(
   function resize() {
     const { clientWidth: w, clientHeight: h } = canvas;
     if (!w || !h) return;
-    const maxPixels = isCoarse ? 1050000 : 1850000;
-    const maxDpr = isCoarse ? 1.5 : 1.85;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxDpr, Math.sqrt(maxPixels / (w * h))));
-    renderer.setSize(w, h, false);
+    applyDpr();
     camera.aspect = w / h;
     pose = framing(index, camera.aspect, zoom);
     glide = null;
@@ -159,8 +197,23 @@ export function mountTourEngine(
   function draw(now: number) {
     frame = 0;
     if (document.hidden || dialog.open || lost) return;
-    const dt = last ? Math.min(0.05, Math.max(0, (now - last) / 1000)) : 0;
+    const rawMs = last ? Math.max(0, now - last) : 16.6;
+    const dt = last ? Math.min(0.05, rawMs / 1000) : 0;
     last = now;
+
+    // Rolling dynamic resolution governor (only scales down if phone consistently lags < 43fps)
+    if (rawMs > 2 && rawMs < 120) {
+      frameSamples.push(rawMs);
+      if (frameSamples.length >= 24) {
+        avgFrameMs = frameSamples.reduce((a, b) => a + b, 0) / frameSamples.length;
+        frameSamples.length = 0;
+        perf.avgFrameMs = Number(avgFrameMs.toFixed(1));
+        if (avgFrameMs > 23 && dynamicScale > 0.72) {
+          dynamicScale = Math.max(0.72, dynamicScale * 0.85);
+          applyDpr();
+        }
+      }
+    }
 
     if (idle) elapsed += dt;
 
@@ -173,12 +226,14 @@ export function mountTourEngine(
     const stillSettling = Math.abs(goalPan - pan) > 0.0004 || Math.abs(goalTilt - tilt) > 0.0004;
 
     if (glide) {
-      const { start, end, duration } = glide;
+      const { start, mid, end, duration } = glide;
       glide.time += dt;
       const t = clamp(glide.time / duration, 0, 1);
       const f = t * t * t * (10 + t * (-15 + t * 6));
-      for (const key of Object.keys(start) as (keyof Pose)[]) pose[key] = lerp(start[key], end[key], f);
-      pose.y += Math.sin(Math.PI * f) * .092;
+      const u = 1 - f;
+      for (const key of Object.keys(start) as (keyof Pose)[]) {
+        pose[key] = u * u * start[key] + 2 * u * f * mid[key] + f * f * end[key];
+      }
       if (t === 1) glide = null;
     } else if (auto) {
       seconds += dt;
@@ -197,22 +252,42 @@ export function mountTourEngine(
     camera.updateMatrixWorld();
 
     court.update(elapsed, dt, dusk ? 1 : 0);
-    const unfolded = works.update(elapsed, idle || works.flying || stillSettling ? dt : 0, index, camera);
+    const unfolded = works.update(elapsed, idle || works.flying || works.isAnimating ? dt : 0, index, camera);
 
-    // Frustum-culled planar reflection; skip every second frame when camera & ripples are calm
+    // Frustum-culled planar reflection with adaptive cadence:
+    // busy (gliding / ripples) = every 2nd frame; calm = every 4th frame!
     projScreen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     frustum.setFromProjectionMatrix(projScreen);
     if (frustum.intersectsBox(court.waterBounds)) {
       const busy = Boolean(glide || works.flying || stillSettling || court.hasActiveRipple());
-      if (busy || (reflectTick++ & 1) === 0) {
-        court.reflect(renderer, scene, camera);
+      const interval = busy ? 2 : 4;
+      if (reflectTick % interval === 0) {
+        const size = court.reflect(renderer, scene, camera);
+        lastReflectCalls = renderer.info.render.calls;
+        perf.reflectW = size.w;
+        perf.reflectH = size.h;
       }
+      reflectTick++;
+    } else {
+      lastReflectCalls = 0;
     }
 
     renderer.render(scene, camera);
+    perf.mainCalls = renderer.info.render.calls;
+    perf.reflectCalls = lastReflectCalls;
+    perf.triangles = renderer.info.render.triangles;
+
     if (unfolded) callbacks.onTriggerOrigamiSlip();
 
-    const keepGoing = idle || Boolean(glide) || works.flying || auto || stillSettling || court.hasActiveRipple();
+    const keepGoing =
+      idle ||
+      Boolean(glide) ||
+      works.flying ||
+      works.isAnimating ||
+      court.isAnimating ||
+      auto ||
+      stillSettling ||
+      court.hasActiveRipple();
     if (!dialog.open && keepGoing) {
       frame = requestAnimationFrame(draw);
     }
@@ -220,7 +295,7 @@ export function mountTourEngine(
 
   element('enter-btn').addEventListener('click', () => {
     audio.play('water');
-    court.triggerRipple(0, 6.2, 0.9);
+    court.triggerRipple(0, 6.2, 1.0);
     travel(0);
   });
   element('open-cur').addEventListener('click', openCurrent);
@@ -264,6 +339,17 @@ export function mountTourEngine(
     requestFrame();
   });
 
+  // Smooth debounced wheel / trackpad navigation for desktop
+  canvas.addEventListener('wheel', e => {
+    if (dialog.open || works.flying) return;
+    const dominant = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    if (Math.abs(dominant) < 18) return;
+    if (e.timeStamp - lastWheelAt < 650) return;
+    lastWheelAt = e.timeStamp;
+    if (index < 0 && dominant > 0) travel(0);
+    else if (index >= 0) move(dominant > 0 ? 1 : -1);
+  }, { passive: true });
+
   const ray = new THREE.Raycaster();
   const point = new THREE.Vector2();
   const targets = [...court.scrolls, ...works.pieces, court.sunOrb];
@@ -293,10 +379,31 @@ export function mountTourEngine(
     return null;
   }
 
-  let press: { id: number; x: number; y: number; at: number; pan: number; tilt: number } | null = null;
+  let press: {
+    id: number;
+    x: number;
+    lastX: number;
+    y: number;
+    at: number;
+    pan: number;
+    tilt: number;
+    spinIndex: number;
+  } | null = null;
+
   canvas.addEventListener('pointerdown', e => {
     if (!e.isPrimary || e.button !== 0 || works.flying) return;
-    press = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, pan: targetPan, tilt: targetTilt };
+    const startHit = index >= 0 ? hit(e) : null;
+    const spinIndex = startHit?.index === index && index !== 9 ? index : -1;
+    press = {
+      id: e.pointerId,
+      x: e.clientX,
+      lastX: e.clientX,
+      y: e.clientY,
+      at: e.timeStamp,
+      pan: targetPan,
+      tilt: targetTilt,
+      spinIndex,
+    };
     canvas.setPointerCapture(e.pointerId);
   });
 
@@ -315,15 +422,21 @@ export function mountTourEngine(
     }
     if (press.id !== e.pointerId) return;
     if (index < 0) {
-      // Gentle water-trail ripples while sliding across the entrance pool
-      if (e.timeStamp - lastTrailRipple > 145) {
+      if (e.timeStamp - lastTrailRipple > 110) {
         const w = hitWater(e);
         if (w) {
           lastTrailRipple = e.timeStamp;
-          court.triggerRipple(w.x, w.z, 0.58);
+          court.triggerRipple(w.x, w.z, 0.65);
           requestFrame();
         }
       }
+      return;
+    }
+    if (press.spinIndex >= 0) {
+      const dx = e.clientX - press.lastX;
+      press.lastX = e.clientX;
+      works.turnBy(press.spinIndex, dx * 0.0085);
+      requestFrame();
       return;
     }
     targetPan = clamp(press.pan + (e.clientX - press.x) * .0048, -1.1, 1.1);
@@ -335,7 +448,7 @@ export function mountTourEngine(
 
   canvas.addEventListener('pointerup', e => {
     if (!press || e.pointerId !== press.id) return;
-    const { x, y, at } = press;
+    const { x, y, at, spinIndex } = press;
     press = null;
     const dx = e.clientX - x;
     const dy = e.clientY - y;
@@ -344,19 +457,13 @@ export function mountTourEngine(
       const item = hit(e);
       if (item?.sunOrb) {
         court.pokeSun();
-        court.triggerRipple(0, -7.45, 1.15);
+        court.triggerRipple(0, -7.45, 1.25);
         audio.play('gong');
-        if (Math.random() < 0.5 && jokes.length > 0) {
-          const j = jokes[Math.floor(Math.random() * jokes.length)];
-          showWhisper(`${j.freq} · ${j.text}`);
-        } else if (allPosts.length > 0) {
-          const p = allPosts[Math.floor(Math.random() * allPosts.length)];
-          showWhisper(`折页偶遇 · ${p.year}《${p.title}》`);
-        }
         requestFrame();
         return;
       }
       if (item?.year) {
+        if (typeof item.scrollIdx === 'number') court.pokeScroll(item.scrollIdx);
         audio.play('paper');
         callbacks.onOpenSlot('archive', { year: item.year });
         return;
@@ -368,13 +475,9 @@ export function mountTourEngine(
           return;
         }
         lastTap = { index, at: e.timeStamp };
-        const feedback = works.interact(index, jokes);
-        if (feedback) {
-          audio.play(feedback.sound);
-          showWhisper(feedback.whisper);
-        } else {
-          openCurrent();
-        }
+        const sound = works.interact(index);
+        if (sound) audio.play(sound);
+        else openCurrent();
         requestFrame();
         return;
       }
@@ -384,7 +487,7 @@ export function mountTourEngine(
       }
       const waterHit = hitWater(e);
       if (waterHit) {
-        court.triggerRipple(waterHit.x, waterHit.z, 1.0);
+        court.triggerRipple(waterHit.x, waterHit.z, 1.08);
         audio.play('water');
         requestFrame();
         return;
@@ -395,9 +498,10 @@ export function mountTourEngine(
       } else {
         targetPan = 0;
         targetTilt = 0;
+        works.resetTurn(index);
         requestFrame();
       }
-    } else if (index >= 0 && Math.abs(dx) > Math.max(58, Math.abs(dy) * 1.38) && e.timeStamp - at < 435) {
+    } else if (spinIndex < 0 && index >= 0 && Math.abs(dx) > Math.max(58, Math.abs(dy) * 1.38) && e.timeStamp - at < 435) {
       move(dx > 0 ? -1 : 1);
     } else if (auto) {
       auto = false;
