@@ -1,0 +1,456 @@
+---
+import { getCollection } from 'astro:content';
+import {
+  CORE_WORKS,
+  LAB_ITEMS,
+  LAUGH_FM_JOKES,
+  PROFILE,
+} from '../../data/works';
+import { GUIDED_STOPS, type ArchiveYearSummary } from '../../lib/tour/floorplan';
+import LaughFmWidget from '../../components/widgets/LaughFmWidget.astro';
+import LlmUsageWidget from '../../components/widgets/LlmUsageWidget.astro';
+import ChromeRssWidget from '../../components/widgets/ChromeRssWidget.astro';
+import SiftWidget from '../../components/widgets/SiftWidget.astro';
+import CcNotifyWidget from '../../components/widgets/CcNotifyWidget.astro';
+import ClaudeCertWidget from '../../components/widgets/ClaudeCertWidget.astro';
+import SteelDawnWidget from '../../components/widgets/SteelDawnWidget.astro';
+import '../../styles/tokens.css';
+import '../../styles/base.css';
+import '../../styles/desk.css';
+import '../../styles/tour.css';
+
+const posts = (await getCollection('archive')).sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime(),
+);
+
+const yearMap = new Map<string, ArchiveYearSummary>();
+for (const post of posts) {
+  const year = String(post.data.date.getUTCFullYear());
+  let group = yearMap.get(year);
+  if (!group) {
+    group = { year, count: 0, posts: [] };
+    yearMap.set(year, group);
+  }
+  group.count += 1;
+  group.posts.push({
+    title: post.data.title,
+    slug: post.id,
+    ymd: post.data.date.toISOString().slice(0, 10),
+    category: post.data.categories[0] || '笔记',
+    readingMinutes: post.data.readingMinutes,
+  });
+}
+
+// Chronological ascending order matches the 6 archive steles (2016..2026)
+const archiveYears = Array.from(yearMap.values()).sort((a, b) => Number(a.year) - Number(b.year));
+const canonicalUrl = new URL('/tour/', Astro.site || 'https://michaelooo.github.io');
+const ogImage = new URL('/og-image.jpg', Astro.site || 'https://michaelooo.github.io');
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>3D 器物美术馆 — {PROFILE.name}</title>
+    <meta name="description" content="走进暖纸线稿建筑展厅：漫游 7 件可交互器物、3 个小实验与 2016–2026 年技术归档长廊。" />
+    <link rel="canonical" href={canonicalUrl.href} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={`3D 器物美术馆 — ${PROFILE.name}`} />
+    <meta property="og:description" content="暖纸建筑线稿 · 罗马拱门穹顶 · 天光光束 · 折纸纸笺彩蛋" />
+    <meta property="og:url" content={canonicalUrl.href} />
+    <meta property="og:image" content={ogImage.href} />
+    <meta name="theme-color" content="#f5f3ee" />
+  </head>
+  <body class="tour-body">
+    <div id="tour-app" class="tour-app" data-atmosphere="daylight">
+      <canvas id="tour-canvas" class="tour-canvas" aria-label="暖纸线稿 3D 器物美术馆场景"></canvas>
+
+      <!-- Opening Architectural Curtain -->
+      <div id="tour-curtain" class="tour-curtain">
+        <p class="tour-curtain-eyebrow">MICHAELOOO · INTERACTIVE GALLERY · 2016–2026</p>
+        <h1 class="tour-curtain-title">器物美术馆</h1>
+        <p class="tour-curtain-sub">
+          暖纸线稿、穹顶天光与自动推开的无名小门。<br />
+          7 件可动手试玩的器物、3 个小实验，以及 {posts.length} 篇跨十年的技术笔记。
+        </p>
+        <div class="tour-curtain-actions">
+          <button type="button" id="tour-enter-btn" class="tour-enter-btn">步入展厅</button>
+          <a class="tour-curtain-back" href="/">返回平铺主页</a>
+        </div>
+      </div>
+
+      <!-- Top-Left Minimal Navigation -->
+      <nav class="tour-topbar" aria-label="展厅顶部导航">
+        <a class="tour-pill-link" href="/">← 主页</a>
+        <a class="tour-pill-link" href="/archive/">归档 ({posts.length})</a>
+        <button type="button" class="tour-pill-btn" id="tour-dir-btn">全部展品</button>
+        <span class="tour-room-pill" id="tour-room-pill">中央穹顶中庭</span>
+      </nav>
+
+      <!-- Top-Right Live SVG Architectural Blueprint Minimap -->
+      <aside id="tour-minimap" class="tour-minimap" aria-label="建筑平面导览图">
+        <div class="tour-mm-head">
+          <span id="tour-mm-room">穹顶中庭</span>
+          <button type="button" id="tour-mm-toggle" class="tour-mm-toggle" aria-expanded="true">收起</button>
+        </div>
+        <svg id="tour-minimap-svg" class="tour-mm-svg" viewBox="-14.5 -25.5 29 41.2" xmlns="http://www.w3.org/2000/svg">
+          <!-- Floor Silhouettes -->
+          <rect x="-3.2" y="10.5" width="6.4" height="4.1" fill="currentColor" opacity="0.06" />
+          <rect x="-5.2" y="-3.5" width="10.4" height="14" fill="currentColor" opacity="0.08" />
+          <rect x="-13.5" y="-4.2" width="8.3" height="8.4" fill="currentColor" opacity="0.06" />
+          <rect x="5.2" y="-4.2" width="8.3" height="8.4" fill="currentColor" opacity="0.06" />
+          <rect x="-4.4" y="-18.5" width="8.8" height="15" fill="currentColor" opacity="0.07" />
+          <rect x="-4.0" y="-24.5" width="8.0" height="6.0" fill="currentColor" opacity="0.09" />
+
+          <!-- Clickable Room Shortcuts -->
+          <rect class="tour-mm-hit" data-stop="0" x="-5.2" y="-3.5" width="10.4" height="14"><title>中央穹顶中庭</title></rect>
+          <rect class="tour-mm-hit" data-stop="1" x="-13.5" y="-4.2" width="8.3" height="8.4"><title>左翼 AI 展厅</title></rect>
+          <rect class="tour-mm-hit" data-stop="4" x="5.2" y="-4.2" width="8.3" height="8.4"><title>右翼效率与街机</title></rect>
+          <rect class="tour-mm-hit" data-stop="7" x="-4.4" y="-18.5" width="8.8" height="15"><title>十年档案长廊</title></rect>
+          <rect class="tour-mm-hit" data-stop="9" x="-4.0" y="-24.5" width="8.0" height="6.0"><title>暗室小实验工坊</title></rect>
+
+          <!-- Walls -->
+          <path
+            d="M-3.2 14.6 H3.2 M-3.2 14.6 V10.5 M3.2 14.6 V10.5 M-5.2 10.5 H-2.05 M2.05 10.5 H5.2 M-5.2 10.5 V1.6 M5.2 10.5 V1.6 M-5.2 -1.6 V-4.2 M5.2 -1.6 V-4.2 M-5.2 -4.2 H-13.5 V4.2 H-5.2 M5.2 -4.2 H13.5 V4.2 H5.2 M-5.2 -3.5 H-2.6 M2.6 -3.5 H5.2 M-4.4 -3.5 V-18.5 H-0.95 M4.4 -3.5 V-18.5 H0.95 M-4.0 -18.5 V-24.5 H4.0 V-18.5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="0.45"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+
+          <!-- Dynamic Walking Path -->
+          <polyline id="tour-mm-path" points="" fill="none" stroke="#1d5bff" stroke-width="0.42" stroke-dasharray="0.9 0.7" opacity="0.85" />
+
+          <!-- Exhibit Dots -->
+          <circle class="tour-mm-dot" data-stop="0" cx="0" cy="5.2" r="0.85" fill="#c97a10" />
+          <circle class="tour-mm-dot" data-stop="1" cx="-9.4" cy="-2.5" r="0.72" fill="#146340" />
+          <circle class="tour-mm-dot" data-stop="2" cx="-11.6" cy="0" r="0.72" fill="#1f8a5b" />
+          <circle class="tour-mm-dot" data-stop="3" cx="-9.4" cy="2.5" r="0.72" fill="#c97a10" />
+          <circle class="tour-mm-dot" data-stop="4" cx="9.4" cy="-2.5" r="0.72" fill="#1d5bff" />
+          <circle class="tour-mm-dot" data-stop="5" cx="11.6" cy="0" r="0.72" fill="#1d5bff" />
+          <circle class="tour-mm-dot" data-stop="6" cx="9.4" cy="2.5" r="0.72" fill="#d94826" />
+          <rect x="-3.4" y="-7.2" width="0.8" height="0.8" fill="currentColor" opacity="0.75" />
+          <rect x="2.6" y="-7.2" width="0.8" height="0.8" fill="currentColor" opacity="0.75" />
+          <rect x="-3.4" y="-11.4" width="0.8" height="0.8" fill="currentColor" opacity="0.75" />
+          <rect x="2.6" y="-11.4" width="0.8" height="0.8" fill="currentColor" opacity="0.75" />
+          <rect x="-3.4" y="-15.6" width="0.8" height="0.8" fill="currentColor" opacity="0.75" />
+          <rect x="2.6" y="-15.6" width="0.8" height="0.8" fill="currentColor" opacity="0.75" />
+          <circle class="tour-mm-dot" data-stop="9" cx="0" cy="-21.8" r="0.8" fill="#d94826" />
+
+          <!-- Swinging Secret Door -->
+          <line id="tour-mm-door" x1="-0.95" y1="-18.5" x2="0.95" y2="-18.5" stroke="#d94826" stroke-width="0.55" />
+
+          <!-- Visitor Marker + FOV Wedge -->
+          <g id="tour-mm-player" transform="translate(0, 13.8) rotate(0)">
+            <polygon points="0,-2.6 -1.35,0.2 1.35,0.2" fill="rgba(29,91,255,0.34)" />
+            <circle cx="0" cy="0" r="0.8" fill="#1d5bff" stroke="#fcfbf8" stroke-width="0.32" />
+          </g>
+        </svg>
+      </aside>
+
+      <!-- Floating Hover Tooltip -->
+      <div id="tour-hover" class="tour-hover" aria-hidden="true"></div>
+
+      <!-- Bottom Floating Control Toolbar -->
+      <div id="tour-hud" class="tour-hud" role="toolbar" aria-label="展厅漫游与光影控制">
+        <div class="tour-hud-group">
+          <button type="button" class="tour-hud-btn" id="tour-prev">上一站</button>
+          <span class="tour-stop-label" id="tour-stop-label">01 / 10</span>
+          <button type="button" class="tour-hud-btn" id="tour-next">下一站</button>
+        </div>
+
+        <span class="tour-hud-divider" aria-hidden="true"></span>
+
+        <div class="tour-hud-group">
+          <button type="button" class="tour-hud-btn" id="tour-open-cur">试玩当前</button>
+          <button type="button" class="tour-hud-btn" id="tour-auto">自动漫游</button>
+          <button type="button" class="tour-hud-btn" id="tour-idle">暂停动效</button>
+        </div>
+
+        <span class="tour-hud-divider" aria-hidden="true"></span>
+
+        <div class="tour-hud-group" role="group" aria-label="切换展厅光影氛围">
+          <button type="button" class="tour-hud-btn is-active" data-atmos-btn="daylight" aria-pressed="true">晴昼</button>
+          <button type="button" class="tour-hud-btn" data-atmos-btn="golden" aria-pressed="false">暮色</button>
+          <button type="button" class="tour-hud-btn" data-atmos-btn="blueprint" aria-pressed="false">蓝图</button>
+        </div>
+      </div>
+
+      <!-- WebGL / No-JS Flat Fallback -->
+      <section class="tour-fallback" aria-label="展厅平铺索引">
+        <h1 style="margin:0 0 8px">器物美术馆（平铺索引）</h1>
+        <p style="margin:0 0 16px;color:var(--ink-secondary)">当前环境无法启用 WebGL 3D 场景，你可以直接从下面打开每件作品与归档，或返回首页动手试玩。</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <a class="link-primary" href="/">返回首页试玩</a>
+          <a class="link-subtle" href="/archive/">翻阅全部归档 ({posts.length})</a>
+        </div>
+        <div class="tour-fb-grid">
+          {CORE_WORKS.map((w) => (
+            <a class="tour-fb-card" href={`/#${w.id}`}>
+              <strong>{w.name}</strong>
+              <span style="font-size:0.78rem;color:var(--ink-muted)">{w.category}</span>
+              <span style="font-size:0.84rem;color:var(--ink-secondary)">{w.tagline}</span>
+            </a>
+          ))}
+        </div>
+      </section>
+    </div>
+
+    <!-- Shared Native Modal Dialog (built-in semantics, focus containment, Esc) -->
+    <dialog id="tour-dialog" class="tour-dialog" closedby="any" aria-labelledby="tour-dlg-title">
+      <div class="tour-dlg-head">
+        <div>
+          <p id="tour-dlg-eyebrow" class="tour-dlg-eyebrow"></p>
+          <h1 id="tour-dlg-title" class="tour-dlg-title">器物试玩</h1>
+        </div>
+        <form method="dialog">
+          <button type="submit" value="close" class="tour-dlg-close" autofocus>关闭</button>
+        </form>
+      </div>
+      <div class="tour-dlg-body">
+        <!-- 7 Real Interactive Astro Widgets -->
+        <div class="tour-slot" data-slot="laugh-fm" hidden><LaughFmWidget /></div>
+        <div class="tour-slot" data-slot="llm-usage" hidden><LlmUsageWidget /></div>
+        <div class="tour-slot" data-slot="chrome-rss" hidden><ChromeRssWidget /></div>
+        <div class="tour-slot" data-slot="chrome-side-tabs" hidden><SiftWidget /></div>
+        <div class="tour-slot" data-slot="cc-notify" hidden><CcNotifyWidget /></div>
+        <div class="tour-slot" data-slot="claude-certifications" hidden><ClaudeCertWidget /></div>
+        <div class="tour-slot" data-slot="steel-dawn" hidden><SteelDawnWidget /></div>
+
+        <!-- Real Archive Posts by Year (2016–2026) -->
+        <div class="tour-slot" data-slot="archive" hidden>
+          <div class="tour-arch-tabs" id="tour-arch-tabs" role="group" aria-label="按年份切换归档">
+            {archiveYears.map((y) => (
+              <button type="button" class="tour-arch-tab" data-arch-year={y.year} aria-pressed="false">
+                {y.year} ({y.count})
+              </button>
+            ))}
+          </div>
+          {archiveYears.map((y) => (
+            <ul class="tour-arch-list" data-arch-panel={y.year} hidden>
+              {y.posts.map((p) => (
+                <li class="tour-arch-item">
+                  <a href={`/archive/${p.slug}/`}>
+                    <span>{p.title}</span>
+                    <span class="tour-arch-meta">{p.ymd} · {p.readingMinutes} 分钟</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ))}
+          <a class="link-primary" href="/archive/">进入完整归档检索页</a>
+        </div>
+
+        <!-- Secret Lab Chamber -->
+        <div class="tour-slot" data-slot="lab" hidden>
+          <div class="tour-lab-grid">
+            {LAB_ITEMS.map((item) => (
+              <div class="tour-lab-card">
+                <h3>{item.name}</h3>
+                <span class="tour-lab-stack">{item.stack}</span>
+                <p>{item.summary}</p>
+                <div class="tour-lab-links">
+                  <a href={item.primaryHref} target="_blank" rel="noopener noreferrer">打开</a>
+                  <a href={item.repoHref} target="_blank" rel="noopener noreferrer">GitHub</a>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div class="tour-origami-cta">
+            <span style="font-size:0.88rem;color:#523e21">折纸抽签盒：放飞一枚 3D 纸飞机，在空中展平为随机冷笑话或旧笔记。</span>
+            <button type="button" id="tour-fly-btn" class="tour-hud-btn is-active">放飞一枚折纸纸笺</button>
+          </div>
+        </div>
+
+        <!-- Unfolded Origami Paper Slip -->
+        <div class="tour-slot" data-slot="slip" hidden>
+          <div class="tour-slip-paper">
+            <div class="tour-slip-tag" id="tour-slip-tag">ORIGAMI SLIP</div>
+            <p class="tour-slip-text" id="tour-slip-text"></p>
+            <a class="tour-slip-link" id="tour-slip-link" href="/archive/" hidden>打开这篇文章 →</a>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px">
+            <button type="button" id="tour-slip-again" class="tour-hud-btn is-active">再放飞一笺</button>
+          </div>
+        </div>
+
+        <!-- Directory Quick Jump -->
+        <div class="tour-slot" data-slot="directory" hidden>
+          <div class="tour-dir-grid">
+            {GUIDED_STOPS.map((s, idx) => (
+              <button type="button" class="tour-dir-btn" data-dir-stop={String(idx)}>
+                <div>
+                  <strong>{s.name}</strong>
+                  <span>{String(idx + 1).padStart(2, '0')} · {s.room}</span>
+                </div>
+                <span style={`width:8px;height:8px;border-radius:50%;background:${s.accent};flex:none`}></span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <div id="desk-toast" class="desk-toast" role="status" aria-live="polite" data-visible="false"></div>
+
+    <noscript>
+      <style>
+        .tour-app { overflow-y: auto !important; height: auto !important; }
+        .tour-canvas, .tour-curtain, .tour-topbar, .tour-minimap, .tour-hud, .tour-hover { display: none !important; }
+        .tour-fallback { display: block !important; }
+      </style>
+    </noscript>
+
+    <script id="tour-data" type="application/json" set:html={JSON.stringify({ archiveYears, jokes: LAUGH_FM_JOKES })} />
+
+    <script>
+      import { mountTourEngine } from '../../lib/tour/engine';
+      import type { ArchiveYearSummary, SlotId } from '../../lib/tour/floorplan';
+
+      interface TourBootstrap {
+        archiveYears: ArchiveYearSummary[];
+        jokes: Array<{ freq: string; text: string }>;
+      }
+
+      const dataEl = document.getElementById('tour-data');
+      const bootstrap: TourBootstrap = dataEl?.textContent
+        ? JSON.parse(dataEl.textContent)
+        : { archiveYears: [], jokes: [] };
+
+      const dialog = document.getElementById('tour-dialog') as HTMLDialogElement | null;
+      const dlgEyebrow = document.getElementById('tour-dlg-eyebrow');
+      const dlgTitle = document.getElementById('tour-dlg-title');
+      const slots = Array.from(document.querySelectorAll<HTMLElement>('.tour-slot'));
+      const archTabs = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-arch-year]'));
+      const archPanels = Array.from(document.querySelectorAll<HTMLElement>('[data-arch-panel]'));
+      const slipTag = document.getElementById('tour-slip-tag');
+      const slipText = document.getElementById('tour-slip-text');
+      const slipLink = document.getElementById('tour-slip-link') as HTMLAnchorElement | null;
+
+      const SLOT_META: Record<SlotId, { eyebrow: string; title: string }> = {
+        'laugh-fm': { eyebrow: '中央穹顶中庭 · 笑点电台', title: '笑点电台' },
+        'llm-usage': { eyebrow: '左翼 · AI 展厅', title: 'llm-usage' },
+        'cc-notify': { eyebrow: '左翼 · AI 展厅', title: 'cc-notify' },
+        'claude-certifications': { eyebrow: '左翼 · AI 展厅', title: 'Claude 认证答题卡' },
+        'chrome-rss': { eyebrow: '右翼 · 效率与街机', title: 'chrome-rss' },
+        'chrome-side-tabs': { eyebrow: '右翼 · 效率与街机', title: 'Sift 标签管家' },
+        'steel-dawn': { eyebrow: '右翼 · 效率与街机', title: '钢铁黎明' },
+        archive: { eyebrow: '北翼 · 十年档案长廊', title: '技术博客归档（2016–2026）' },
+        lab: { eyebrow: '暗室 · 小实验工坊', title: '小实验与折纸机关' },
+        slip: { eyebrow: '暗室 · 折纸纸笺', title: '刚展平的一张纸笺' },
+        directory: { eyebrow: '展厅索引 · 10 处站点', title: '全部展品与空间直跳' },
+      };
+
+      function selectArchiveYear(year: string) {
+        archTabs.forEach((btn) => {
+          btn.setAttribute('aria-pressed', String(btn.dataset.archYear === year));
+        });
+        archPanels.forEach((panel) => {
+          panel.hidden = panel.dataset.archPanel !== year;
+        });
+      }
+
+      function showSlot(slot: SlotId, opts?: { year?: string; title?: string; eyebrow?: string }) {
+        if (!dialog) return;
+        const meta = SLOT_META[slot];
+        if (dlgEyebrow) dlgEyebrow.textContent = opts?.eyebrow ?? meta.eyebrow;
+        if (dlgTitle) dlgTitle.textContent = opts?.title ?? meta.title;
+        slots.forEach((el) => {
+          el.hidden = el.dataset.slot !== slot;
+        });
+        if (slot === 'archive') {
+          const fallbackYear = bootstrap.archiveYears[bootstrap.archiveYears.length - 1]?.year ?? '2026';
+          selectArchiveYear(opts?.year ?? fallbackYear);
+        }
+        if (!dialog.open) dialog.showModal();
+      }
+
+      function revealRandomSlip() {
+        const allPosts = bootstrap.archiveYears.flatMap((y) =>
+          y.posts.map((p) => ({ ...p, year: y.year })),
+        );
+        const pickJoke = allPosts.length === 0 || Math.random() < 0.55;
+        if (pickJoke && bootstrap.jokes.length > 0) {
+          const joke = bootstrap.jokes[Math.floor(Math.random() * bootstrap.jokes.length)];
+          if (slipTag) slipTag.textContent = `LAUGH FM · ${joke.freq}`;
+          if (slipText) slipText.textContent = joke.text;
+          if (slipLink) slipLink.hidden = true;
+        } else if (allPosts.length > 0) {
+          const post = allPosts[Math.floor(Math.random() * allPosts.length)];
+          if (slipTag) slipTag.textContent = `归档旧文 · ${post.ymd} · ${post.category}`;
+          if (slipText) slipText.textContent = `《${post.title}》—— 写于 ${post.year} 年，约 ${post.readingMinutes} 分钟读完。`;
+          if (slipLink) {
+            slipLink.href = `/archive/${post.slug}/`;
+            slipLink.hidden = false;
+          }
+        }
+        showSlot('slip');
+      }
+
+      // Progressive-enhancement light-dismiss fallback for browsers without closedby (e.g. Safari)
+      if (dialog && !('closedBy' in HTMLDialogElement.prototype)) {
+        const outside = (e: PointerEvent, dlg: HTMLDialogElement) => {
+          const r = dlg.getBoundingClientRect();
+          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        let pressedOutside = false;
+        dialog.addEventListener('pointerdown', (e) => { pressedOutside = outside(e, dialog); });
+        dialog.addEventListener('pointerup', (e) => { if (pressedOutside && outside(e, dialog)) dialog.close(); });
+      }
+
+      // Always reset dialog.returnValue on close so stale values never leak
+      dialog?.addEventListener('close', () => {
+        dialog.returnValue = '';
+      });
+
+      archTabs.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (btn.dataset.archYear) selectArchiveYear(btn.dataset.archYear);
+        });
+      });
+
+      const engine = mountTourEngine(bootstrap.archiveYears, {
+        onOpenSlot: showSlot,
+        onTriggerOrigamiSlip: revealRandomSlip,
+        isDialogOpen: () => Boolean(dialog?.open),
+      });
+
+      document.getElementById('tour-dir-btn')?.addEventListener('click', () => showSlot('directory'));
+      document.querySelectorAll<HTMLButtonElement>('[data-dir-stop]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.dirStop);
+          dialog?.close();
+          engine?.enterMuseum();
+          engine?.goToStop(idx);
+        });
+      });
+
+      const triggerFlight = () => {
+        if (dialog?.open) dialog.close();
+        engine?.enterMuseum();
+        if (engine) engine.launchOrigami();
+        else revealRandomSlip();
+      };
+      document.getElementById('tour-fly-btn')?.addEventListener('click', triggerFlight);
+      document.getElementById('tour-slip-again')?.addEventListener('click', triggerFlight);
+
+      // Toast listener for LlmUsageWidget copy button
+      let toastTimer: number | undefined;
+      window.addEventListener('michael:toast', (event) => {
+        const toast = document.getElementById('desk-toast');
+        if (!toast) return;
+        const detail = (event as CustomEvent<string>).detail;
+        toast.textContent = detail;
+        toast.dataset.visible = 'true';
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => {
+          toast.dataset.visible = 'false';
+        }, 2000);
+      });
+    </script>
+  </body>
+</html>
