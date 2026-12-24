@@ -540,10 +540,12 @@ export function mountTourEngine(
     e.preventDefault();
     lost = true;
     root.classList.remove('is-ready');
+    root.classList.add('is-fallback');
     dialog.close();
   });
   canvas.addEventListener('webglcontextrestored', () => {
     lost = false;
+    root.classList.remove('is-fallback');
     root.classList.add('is-ready');
     resize();
   });
@@ -553,9 +555,19 @@ export function mountTourEngine(
     last = 0;
     requestFrame();
   });
-  root.classList.add('is-ready');
   updateLabels();
-  resize();
+  if (canvas.clientWidth && canvas.clientHeight) {
+    applyDpr();
+    camera.aspect = canvas.clientWidth / canvas.clientHeight;
+    pose = framing(index, camera.aspect, zoom);
+    glide = null;
+    draw(performance.now());
+  } else {
+    resize();
+  }
+  root.classList.remove('is-fallback');
+  root.classList.add('is-ready');
+  root.querySelector('.tour-boot')?.setAttribute('aria-hidden', 'true');
 
   return {
     launchOrigami() {

@@ -63,6 +63,7 @@ const ogImage = new URL('/og-image.jpg', Astro.site || 'https://michaelooo.githu
     <meta property="og:url" content={canonicalUrl.href} />
     <meta property="og:image" content={ogImage.href} />
     <meta name="theme-color" content="#f5f3ee" />
+    <script is:inline>if('WebGL2RenderingContext'in window)document.documentElement.classList.add('tour-js');</script>
   </head>
   <body class="tour-body">
     <main id="tour-app" class="tour-app" data-view="entrance">
@@ -109,6 +110,11 @@ const ogImage = new URL('/og-image.jpg', Astro.site || 'https://michaelooo.githu
           <svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 12 12 2H3m9 0v9"/></svg>
         </button>
       </nav>
+
+      <div class="tour-boot" role="status" aria-live="polite">
+        <span class="tour-boot-title">器物美术馆</span>
+        <span class="tour-boot-sub">水庭铺陈中</span>
+      </div>
 
       <section class="tour-fallback">
         <a href="/">← 返回首页</a>
@@ -341,13 +347,18 @@ const ogImage = new URL('/og-image.jpg', Astro.site || 'https://michaelooo.githu
       });
 
       let engine: ReturnType<typeof mountTourEngine> = null;
+      const tourApp = document.getElementById('tour-app');
       try {
         engine = mountTourEngine(bootstrap.archiveYears, {
           onOpenSlot: showSlot,
           onTriggerOrigamiSlip: revealRandomSlip,
         });
+        if (!engine) {
+          tourApp?.classList.add('is-fallback');
+        }
       } catch (error) {
-        document.getElementById('tour-app')?.classList.remove('is-ready');
+        tourApp?.classList.remove('is-ready');
+        tourApp?.classList.add('is-fallback');
         console.error('展厅加载失败，已切换至平铺索引', error);
       }
 
