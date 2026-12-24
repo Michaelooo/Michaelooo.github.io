@@ -1,0 +1,273 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  posts: CollectionEntry<'archive'>[];
+}
+
+const { posts } = Astro.props;
+
+const sorted = [...posts].sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime(),
+);
+
+const yearMap = new Map<string, number>();
+const categoryMap = new Map<string, number>();
+
+for (const post of sorted) {
+  const year = String(post.data.date.getUTCFullYear());
+  yearMap.set(year, (yearMap.get(year) || 0) + 1);
+  for (const cat of post.data.categories) {
+    categoryMap.set(cat, (categoryMap.get(cat) || 0) + 1);
+  }
+}
+
+const yearStats = Array.from(yearMap.entries())
+  .map(([year, count]) => ({ year, count }))
+  .sort((a, b) => Number(b.year) - Number(a.year));
+
+const maxYearCount = Math.max(...yearStats.map((y) => y.count), 1);
+
+const topCategories = Array.from(categoryMap.entries())
+  .sort((a, b) => b[1] - a[1])
+  .slice(0, 6);
+
+const oldest = sorted[sorted.length - 1];
+const newest = sorted[0];
+const firstYear = oldest ? String(oldest.data.date.getUTCFullYear()) : '2016';
+const lastYear = newest ? String(newest.data.date.getUTCFullYear()) : '2026';
+const formatYm = (d: Date) => d.toISOString().slice(0, 7).replace('-', '.');
+const dateSpan = oldest && newest ? `${formatYm(oldest.data.date)} — ${formatYm(newest.data.date)}` : `${firstYear} — ${lastYear}`;
+
+type CompactPost = [string, string, string, string, number];
+const compactPosts: CompactPost[] = sorted.map((post) => [
+  post.id,
+  post.data.date.toISOString().slice(0, 10),
+  post.data.title,
+  post.data.categories[0] || '笔记',
+  post.data.readingMinutes,
+]);
+
+const initialPosts = sorted.slice(0, 5);
+---
+
+<article id="archive" class="artifact archive-card" data-archive={JSON.stringify(compactPosts)}>
+  <div class="archive-inner">
+    <header class="card-lockup-row">
+      <div class="card-lockup">
+        <span class="card-emblem emblem-archive" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
+            <line x1="8" y1="12" x2="16" y2="12" />
+            <line x1="8" y1="15.5" x2="13" y2="15.5" />
+          </svg>
+        </span>
+        <div>
+          <h2 class="card-display-title">十年手记索引柜</h2>
+          <span class="card-sub-label">Archive · {firstYear}–{lastYear} · {sorted.length} 篇笔记</span>
+        </div>
+      </div>
+
+      <button type="button" class="archive-random-btn" id="archive-random-btn">
+        <span aria-hidden="true">↻</span>
+        <span>随手抽一篇</span>
+      </button>
+    </header>
+
+    <p class="card-category">
+      技术博客归档 · 按年份翻阅
+      <span class="archive-real-tag">真实数据</span>
+    </p>
+
+    <div class="archive-chips" role="group" aria-label="按年份筛选归档">
+      <button type="button" class="archive-yr-chip" data-archive-year="ALL" aria-pressed="true">
+        全部 ({sorted.length})
+      </button>
+      {yearStats.map((item) => (
+        <button type="button" class="archive-yr-chip" data-archive-year={item.year} aria-pressed="false">
+          {item.year} ({item.count})
+        </button>
+      ))}
+    </div>
+
+    <div class="archive-cabinet">
+      <div class="archive-pulse-pane" aria-label="十年写作脉搏">
+        <div class="archive-pulse-head">
+          <span>写作脉搏</span>
+          <span>{sorted.length} 篇</span>
+        </div>
+
+        <div class="archive-yr-list" role="group" aria-label="按年份查看写作篇数">
+          <button type="button" class="archive-yr-btn archive-yr-all" data-archive-year="ALL" aria-pressed="true">
+            <span>全部最新</span>
+            <span class="archive-yr-cnt">{sorted.length} 篇</span>
+          </button>
+          {yearStats.map((item) => {
+            const width = Math.max(12, Math.round((item.count / maxYearCount) * 100));
+            return (
+              <button type="button" class="archive-yr-btn" data-archive-year={item.year} aria-pressed="false">
+                <span>{item.year}</span>
+                <span class="archive-yr-track" aria-hidden="true">
+                  <span class="archive-yr-fill" style={`width:${width}%`}></span>
+                </span>
+                <span class="archive-yr-cnt">{item.count}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {topCategories.length > 0 && (
+          <p class="archive-topic-foot">
+            {topCategories.map(([name, count], idx) => (
+              <>
+                {idx > 0 && idx % 3 === 0 ? <br /> : idx > 0 ? ' · ' : ''}
+                {name} {count}
+              </>
+            ))}
+          </p>
+        )}
+      </div>
+
+      <div class="archive-slip-pane">
+        <div class="archive-slip-banner">
+          <span id="archive-status" aria-live="polite">全部年份 · 最新 {initialPosts.length} 篇</span>
+          <span id="archive-count-badge">{yearStats.length} 个年份</span>
+        </div>
+
+        <ul class="archive-slip-list" id="archive-slip-list">
+          {initialPosts.map((post) => {
+            const date = post.data.date.toISOString().slice(0, 10);
+            const cat = post.data.categories[0] || '笔记';
+            return (
+              <li>
+                <a class="archive-slip-link" href={`/archive/${post.id}/`}>
+                  <span class="archive-slip-date">{date}</span>
+                  <span class="archive-slip-title">{post.data.title}</span>
+                  <span class="archive-slip-meta">{cat} · {post.data.readingMinutes}m</span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
+
+    <p class="artifact-caption">
+      早年的前端、Node、Go、Mac 折腾与排查记录，以及 2026 年重新开写的新文章，按年份排好并支持即时搜索。
+    </p>
+  </div>
+
+  <footer class="artifact-foot">
+    <div class="artifact-links">
+      <a class="link-primary" href="/archive/">翻阅全部 {sorted.length} 篇归档</a>
+      <a class="link-subtle" href="/rss.xml">RSS</a>
+      <a class="link-subtle" href="/tour/">3D 展厅</a>
+    </div>
+    <span class="plain-meta">{dateSpan}</span>
+  </footer>
+</article>
+
+<script>
+  type CompactPost = [string, string, string, string, number];
+
+  const card = document.getElementById('archive');
+  const raw = card?.dataset.archive;
+
+  if (card && raw) {
+    let posts: CompactPost[] = [];
+    try {
+      posts = JSON.parse(raw) as CompactPost[];
+    } catch {
+      posts = [];
+    }
+
+    const listEl = document.getElementById('archive-slip-list');
+    const statusEl = document.getElementById('archive-status');
+    const badgeEl = document.getElementById('archive-count-badge');
+    const randomBtn = document.getElementById('archive-random-btn');
+    const yearBtns = Array.from(card.querySelectorAll<HTMLButtonElement>('[data-archive-year]'));
+    const yearTotal = new Set(posts.map((p) => p[1].slice(0, 4))).size;
+
+    let lastPickedId = '';
+
+    const syncButtons = (year: string): void => {
+      yearBtns.forEach((btn) => {
+        btn.setAttribute('aria-pressed', btn.dataset.archiveYear === year ? 'true' : 'false');
+      });
+    };
+
+    const buildRow = (post: CompactPost, picked: boolean): HTMLLIElement => {
+      const [id, date, title, cat, minutes] = post;
+      const li = document.createElement('li');
+      const link = document.createElement('a');
+      link.className = 'archive-slip-link';
+      link.href = `/archive/${id}/`;
+      if (picked) link.dataset.picked = 'true';
+
+      const dateEl = document.createElement('span');
+      dateEl.className = 'archive-slip-date';
+      dateEl.textContent = date;
+
+      const titleEl = document.createElement('span');
+      titleEl.className = 'archive-slip-title';
+      titleEl.textContent = title;
+
+      const metaEl = document.createElement('span');
+      metaEl.className = 'archive-slip-meta';
+      metaEl.textContent = `${cat} · ${minutes}m`;
+
+      link.append(dateEl, titleEl, metaEl);
+      li.appendChild(link);
+      return li;
+    };
+
+    const renderList = (year: string, picked?: CompactPost): void => {
+      syncButtons(year);
+
+      const pool = year === 'ALL' ? posts : posts.filter((p) => p[1].slice(0, 4) === year);
+      let shown = pool.slice(0, 5);
+      if (picked && !shown.some((p) => p[0] === picked[0])) {
+        shown = [picked, ...shown.slice(0, 4)];
+      }
+
+      if (listEl) {
+        listEl.textContent = '';
+        shown.forEach((post) => {
+          listEl.appendChild(buildRow(post, Boolean(picked && post[0] === picked[0])));
+        });
+      }
+
+      if (statusEl && badgeEl) {
+        if (picked) {
+          statusEl.textContent = `随机翻到 · ${picked[1].slice(0, 4)} 年`;
+          badgeEl.textContent = picked[3];
+        } else if (year === 'ALL') {
+          statusEl.textContent = `全部年份 · 最新 ${shown.length} 篇`;
+          badgeEl.textContent = `${yearTotal} 个年份`;
+        } else {
+          statusEl.textContent =
+            pool.length > shown.length
+              ? `${year} 年 · 展示 ${shown.length} / 共 ${pool.length} 篇`
+              : `${year} 年 · 共 ${pool.length} 篇`;
+          badgeEl.textContent = `共 ${pool.length} 篇`;
+        }
+      }
+    };
+
+    yearBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const year = btn.dataset.archiveYear || 'ALL';
+        lastPickedId = '';
+        renderList(year);
+      });
+    });
+
+    randomBtn?.addEventListener('click', () => {
+      if (posts.length === 0) return;
+      const candidates = posts.length > 1 ? posts.filter((p) => p[0] !== lastPickedId) : posts;
+      const pick = candidates[Math.floor(Math.random() * candidates.length)];
+      lastPickedId = pick[0];
+      renderList(pick[1].slice(0, 4), pick);
+    });
+  }
+</script>

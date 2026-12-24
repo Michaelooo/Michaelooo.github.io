@@ -9,6 +9,7 @@ import SiftWidget from '../components/widgets/SiftWidget.astro';
 import CcNotifyWidget from '../components/widgets/CcNotifyWidget.astro';
 import ClaudeCertWidget from '../components/widgets/ClaudeCertWidget.astro';
 import SteelDawnWidget from '../components/widgets/SteelDawnWidget.astro';
+import ArchiveWidget from '../components/widgets/ArchiveWidget.astro';
 import LabShelf from '../components/LabShelf.astro';
 
 const archivePosts = await getCollection('archive');
@@ -33,13 +34,7 @@ const archiveCount = archivePosts.length;
     <ClaudeCertWidget />
     <SteelDawnWidget />
 
-    <a class="archive-bookmark" href="/archive/">
-      <div>
-        <div class="archive-bm-title">技术博客归档 · {archiveCount} 篇笔记（2016–2026）</div>
-        <p class="archive-bm-sub">早年的前端、Node、Go、Mac 折腾与排查记录，以及 2026 年重新开写的新文章，都收在这里，按年份排好，支持即时搜索。</p>
-      </div>
-      <span class="archive-bm-cta">翻阅归档</span>
-    </a>
+    <ArchiveWidget posts={archivePosts} />
   </section>
 
   <LabShelf />
